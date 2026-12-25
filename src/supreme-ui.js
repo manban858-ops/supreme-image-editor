@@ -2849,7 +2849,7 @@ function init(){
   try{window.SupPrefs&&window.SupPrefs.applyPrefs()}catch(e){}
   S().canvasLocked=false;S().docName='Untitled';S().notes=[];
   setTool('brush');
-  setTimeout(()=>{try{if(!(window.SupKeep&&window.SupKeep.coming()))showWelcome()}catch(e){}},250); // (not when the open pictures of a moment ago are on their way back)
+  setTimeout(()=>{try{if(!(window.SupKeep&&window.SupKeep.coming())&&!(window.SupPlugUI&&window.SupPlugUI.linked))showWelcome()}catch(e){}},250); // (not when the open pictures of a moment ago are on their way back, or somebody comes from the page about plugins)
   window.addEventListener('resize',()=>{C().render();layoutTitle()});
   layoutTitle();
   try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>layoutTitle())}catch(e){}
