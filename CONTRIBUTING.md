@@ -2,6 +2,8 @@
 
 Everyone is welcome: bug reports, ideas, fixes, new features and translations of the help.
 
+This project is vibe-coded: the code was written by Claude, an AI, and directed by a human. You may write your changes by hand or with an AI. If an AI wrote them, please say so in the pull request, and try them out yourself before you send them.
+
 ## Found a bug?
 
 Open an issue and tell us

@@ -2,6 +2,8 @@
 
 An image editor that runs entirely in the browser: layers, brushes, photo tools, vector shapes, text, comics, animation and a 3D studio. There is nothing to install and no account. Your pictures stay on your computer.
 
+> **This project is vibe-coded.** An AI wrote the code: [Claude](https://claude.com), made by Anthropic. The ideas, the wishes, the trying out and the bug reports come from a human, [manban858-ops](https://github.com/manban858-ops). Fonts, 3D models, icons and libraries made by other people are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+
 **[Open the editor](https://manban858-ops.github.io/supreme-image-editor/)**
 
 ![The editor with a street drawn with the Perspective Shapes tool](docs/editor.jpg)
