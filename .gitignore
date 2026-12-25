@@ -1,0 +1,5 @@
+.DS_Store
+Thumbs.db
+node_modules/
+*.wasm
+Supreme-Image-Editor.html

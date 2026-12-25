@@ -1,0 +1,60 @@
+/* Supreme cast shadow and reflection: the shadow a layer throws on the floor, the dark spot where it touches the floor, and its mirror image.
+   Made from the layer's own outline: it leans, stretches, gets softer and paler with the distance, and follows a floor line that can be sloped.
+   The results are ordinary layers under the layer; opening the window again changes them. Exposes window.SupCast = {open, render}. */
+(function(){
+"use strict";
+const S=()=>window.Sup,C=()=>window.SupCore,UI=()=>window.SupUI,GL=()=>window.SupGL,LAB=()=>window.SupLab,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mk=(w,h)=>C().mkCanvas(w,h),toast=(m,t)=>C().toast(m,t),rgb=(h)=>{const c=C().hexToRgb(h);return [c.r/255,c.g/255,c.b/255]};
+const R=(k,l,min,max,d,o)=>Object.assign({t:'range',k,l,min,max,d},o||{});
+/* by: height of the floor line at cx, slope: how much it drops per pixel to the right, H: height of the layer's picture */
+const HEAD='uniform float by,cx,slope,H,k;float floorAt(float x){return by+slope*(x-cx);}\n';
+const SHADOW=HEAD+`uniform vec2 dir;uniform float near_,far_,fade_,str;uniform vec3 col;
+void main(){float den=dir.y+slope*dir.x;den=abs(den)<.02?(den<0.?-.02:.02):den;float h0=(floorAt(P.x)-P.y)/den;float t0=clamp(h0/H,0.,1.3);float r=mix(near_,far_,clamp(t0,0.,1.))*k;if(h0<-H*.05-r/abs(den)*2.||h0>H*1.12+r/abs(den)*2.){O=vec4(col,0.);return;}
+ float s=0.,w=0.,a0=hash(P)*6.283;float l=max(0.,log2(max(r,1.)/3.2));for(int i=0;i<56;i++){float q=sqrt((float(i)+.5)/56.),a=a0+float(i)*2.39996;vec2 p=P+vec2(cos(a),sin(a))*q*r*1.9;float h=(floorAt(p.x)-p.y)/den,x=p.x-h*dir.x,g=exp(-q*q*2.2);w+=g;if(h<0.||h>H*1.1)continue;s+=g*subL(vec2(x,floorAt(x)-h),l).a*mix(1.,1.-clamp(h/H,0.,1.),fade_);}
+ O=vec4(col,clamp(s/w*str,0.,1.));}`;
+const TOUCH=HEAD+`uniform float size,str;uniform vec3 col;
+void main(){float R=size*k,f=floorAt(P.x);if(abs(P.y-f)>R*1.6){O=vec4(col,0.);return;}float s=0.,w=0.,a0=hash(P+7.)*6.283,strip=max(H*.05,2.);for(int i=0;i<64;i++){float q=sqrt((float(i)+.5)/64.),a=a0+float(i)*2.39996;vec2 p=P+vec2(cos(a)*R*1.35,sin(a)*R*.42)*q;float g=exp(-q*q*2.4),d=floorAt(p.x)-p.y;w+=g;if(d<-R*.06||d>strip)continue;float h=floorAt(p.x)-clamp(d,strip*.18,strip);s+=g*subL(vec2(p.x,h),1.).a;}
+ O=vec4(col,clamp(s/w*str*3.1,0.,1.)*smoothstep(1.6,.9,abs(P.y-f)/R));}`;
+const MIRROR=HEAD+`uniform float len,str,blur_,gap,wave,wsize;
+void main(){float d=P.y-floorAt(P.x)-gap*k;if(d<-1.){O=vec4(0);return;}float t=d/max(1.,len*H);if(t>=1.){O=vec4(0);return;}d=max(d,0.);float g=pow(1.-clamp(t,0.,1.),1.6);float r=blur_*k*(.12+.88*min(1.,d/H*1.3));
+ float ws=max(2.,wsize*k),amp=wave*k*(.25+.75*min(1.,d/H*1.6));vec2 off=vec2(0);if(wave>0.){float y=d/ws*(1.-.35*min(1.,d/H));float n=noise(vec2(P.x/ws*.22,y*1.9))-.5+.5*(noise(vec2(P.x/ws*.5+9.,y*4.1))-.5);off=vec2(n*amp*2.2,n*amp*.7);}
+ vec4 s=vec4(0);float w=0.,a0=hash(P+3.)*6.283,l=max(0.,log2(max(r,1.)/2.6));for(int i=0;i<36;i++){float q=sqrt((float(i)+.5)/36.),a=a0+float(i)*2.39996;vec2 p=vec2(cos(a),sin(a))*q*r*1.7+off;float gw=exp(-q*q*2.2),x=P.x+p.x,h=max(0.,d+p.y);vec4 c=subL(vec2(x,floorAt(x)-h),l);s+=vec4(c.rgb*c.a,c.a)*gw;w+=gw;}
+ s/=w;float a=s.a*g*str*smoothstep(-1.,.5,P.y-floorAt(P.x)-gap*k);O=vec4(s.a>0.?s.rgb/s.a:vec3(0),a);}`;
+const DEF=()=>({s:true,sx:62,sy:30,near:3,far:34,str:55,fade:62,col:'#0b0d18',t:true,ts:24,tstr:52,m:false,mstr:46,mlen:62,mblur:9,gap:0,wave:0,wsize:30,base:null,tilt:0});
+/* sub: the layer alone; b: where its picture is {x, y, w, h}, both in page pixels; w, h: size of the result (the page or a smaller copy). → {shadow, touch, mirror} */
+function render(sub,b,v,w,h,W,H){const k=w/W,lim=Math.min(4096,GL().max),m=Math.max(sub.width,sub.height);if(m>lim)sub=window.SupPhotoAI.sized(sub,Math.round(sub.width*lim/m),Math.round(sub.height*lim/m));const by=(v.base==null?100:v.base)/100*(b.h)+b.y,scale=Math.max(b.w,b.h)/500,u={by:by*k,cx:(b.x+b.w/2)*k,slope:Math.tan(v.tilt*Math.PI/180),H:Math.max(4,b.h)*k,k:k*scale},o={};
+  if(v.s)o.shadow=GL().run(SHADOW,{tex:{sub},mip:['sub'],w,h,u:Object.assign({dir:[v.sx/100,v.sy/100],near_:v.near,far_:v.far,fade_:v.fade/100,str:v.str/100,col:rgb(v.col)},u)});
+  if(v.t)o.touch=GL().run(TOUCH,{tex:{sub},mip:['sub'],w,h,u:Object.assign({size:v.ts,str:v.tstr/100,col:rgb(v.col)},u)});
+  if(v.m)o.mirror=GL().run(MIRROR,{tex:{sub},mip:['sub'],w,h,u:Object.assign({len:v.mlen/100,str:v.mstr/100,blur_:v.mblur,gap:v.gap,wave:v.wave,wsize:v.wsize},u)});return o}
+const NAMES={mirror:'Reflection',shadow:'Cast Shadow',touch:'Contact Shadow'},ORDER=['mirror','shadow','touch'];
+function open(){const A=C().getActive();if(!A){toast('No layer');return}if(!GL().ok()){toast('This needs WebGL, which is switched off in this browser',5000);return}
+  // called on one of the made layers: it is about the layer they belong to
+  let L=A;if(A.castOf){let f=null;const go=(a)=>{for(const q of a){if(q.castKey===A.castOf)f=q;if(q.type==='group')go(q.children)}};go(S().layers);if(f)L=f;else{toast('The layer this shadow belongs to is gone');return}}
+  if(L.adj){toast('Pick the layer that should throw a shadow');return}const W=S().docW,H=S().docH,one=(q)=>{const c=mk(W,H);C().drawLayerInto(c.getContext('2d'),Object.assign({},q,{opacity:1,blend:q.type==='group'?'normal':'source-over',visible:true,clip:false,bif:undefined}),{op:1,vis:true});return c};
+  const sub=one(L),b=C().alphaBounds(sub,40);if(!b){toast('This layer is empty');return}const full=b.w*b.h>W*H*.97&&b.w>=W-2&&b.h>=H-2;if(full){toast('This layer fills the whole page. Cut something out first'+(window.SupNoAI&&window.SupNoAI.on?'':' (Image › Remove Background)')+', then it can throw a shadow',6000);return}
+  const mine=(q)=>!!(L.castKey&&q.castOf===L.castKey),old=[];const all=(a)=>{for(const q of a){if(mine(q))old.push(q);if(q.type==='group')all(q.children)}};all(S().layers);
+  /* the page without the old ones, in two halves: below the layer and above it */
+  const low=mk(W,H),top=mk(W,H);{let past=false;const go=(a,g)=>{for(const q of a){if(q===L){past=true;continue}if(mine(q))continue;if(q.type==='group'&&C().findItem(L.id,q.children)){go(q.children);continue}C().drawLayerInto((past?top:low).getContext('2d'),q,{op:1,vis:true})}};go(S().layers)}
+  const src=mk(W,H),sg=src.getContext('2d');sg.drawImage(low,0,0);sg.drawImage(sub,0,0);sg.drawImage(top,0,0);const was=old.find(q=>q.cast),v=Object.assign(DEF(),was&&typeof was.cast==='object'?clean(was.cast):{});if(v.base==null)v.base=100;const key=L.castKey||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7));
+  let small=null;const fit=(w,h)=>{if(!small||small.w!==w||small.h!==h){const f=(c)=>{if(c.width===w)return c;const t=mk(w,h),g=t.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,w,h);return t};small={w,h,low:f(low),sub:f(sub),top:f(top)}}return small};
+  const by=()=>b.y+b.h*v2.base/100,line=(x)=>by()+Math.tan(v2.tilt*Math.PI/180)*(x-(b.x+b.w/2));let v2=v,hold=null;const kx=(api)=>W/api.src.width;
+  const mix=(o,w,h)=>{const p=fit(w,h),c=mk(w,h),g=c.getContext('2d');g.drawImage(p.low,0,0);for(const k of ORDER)if(o[k])g.drawImage(o[k],0,0);g.drawImage(p.sub,0,0);g.drawImage(p.top,0,0);return c};
+  LAB().open({title:'Shadow and Reflection',icon:'sun',sub:L.name||'',src,where:false,ok:old.length?'Update':'Create',v,tabs:[['s','Shadow','sun'],['m','Reflection','flip-vertical-2'],['f','Floor','minus']],
+    build(h,api,t){v2=api.v;const floor=[R('base','Floor line',40,130,100,{step:.5}),R('tilt','Slope',-35,35,0,{step:.5}),{t:'note',l:'The line can also be dragged in the picture. It should run where the thing stands.'}];
+      if(t==='s')api.controls(h,[{t:'check',k:'s',l:'Cast shadow'},{t:'note',l:'Drag in the picture to throw the shadow where you want it.',show:q=>q.s},R('sx','To the side',-250,250,62,{show:q=>q.s}),R('sy','Length',-200,200,30,{show:q=>q.s,tip:'Right: behind the thing. Left: towards you. Double-click to reset'}),R('str','Strength',0,100,55,{show:q=>q.s}),R('near','Soft at the foot',0,60,3,{show:q=>q.s}),R('far','Soft at the tip',0,160,34,{show:q=>q.s}),R('fade','Fades out',0,100,62,{show:q=>q.s}),{t:'head',l:'Where it touches the floor'},{t:'check',k:'t',l:'Contact shadow'},R('tstr','Strength',0,100,52,{show:q=>q.t}),R('ts','Size',4,120,24,{show:q=>q.t}),{t:'color',k:'col',l:'Color'}]);
+      else if(t==='m')api.controls(h,[{t:'check',k:'m',l:'Reflection'},R('mstr','Strength',0,100,46,{show:q=>q.m}),R('mlen','Length',5,130,62,{show:q=>q.m}),R('mblur','Blur',0,60,9,{show:q=>q.m}),R('gap','Gap',0,60,0,{show:q=>q.m}),{t:'head',l:'Water',show:q=>q.m},R('wave','Ripples',0,60,0,{show:q=>q.m}),R('wsize','Ripple size',5,120,30,{show:q=>q.m})]);
+      else api.controls(h,floor)},
+    render(q,c,live){v2=q;const o=render(fit(c.width,c.height).sub,b,q,c.width,c.height,W,H);return mix(o,c.width,c.height)},
+    make(q){v2=q;return render(sub,b,q,W,H,W,H)},
+    hover(x,y,e,api,cv){const n=Math.abs(y-line(x))*api.view.Z<9&&x>b.x-b.w*.6&&x<b.x+b.w*1.6;cv.style.cursor=n?'ns-resize':'crosshair'},
+    pick(ph,x,y,e,api){const q=api.v;v2=q;if(ph==='down'){hold=Math.abs(y-line(x))*api.view.Z<9&&x>b.x-b.w*.6&&x<b.x+b.w*1.6?'line':q.s&&q._tab!=='m'?'tip':null;if(!hold)return false}
+      if(hold==='line'){api.set('base',clamp((y-Math.tan(q.tilt*Math.PI/180)*(x-(b.x+b.w/2))-b.y)/b.h*100,40,130))}else if(hold==='tip'){/* the end of the shadow of the highest point lies here */const cx=b.x+b.w/2;api.set('sx',clamp((x-cx)/b.h*100,-250,250));let s=(line(cx)-y)/b.h*100;if(Math.abs(s)<4)s=s<0?-4:4;api.set('sy',clamp(s,-200,200))}if(ph==='up')hold=null;api.update()},
+    overlay(g,z,api){const q=api.v;v2=q;const x0=b.x-b.w*.25,x1=b.x+b.w*1.25;g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.55)';const ln=()=>{g.beginPath();g.moveTo(x0*z,line(x0)*z);g.lineTo(x1*z,line(x1)*z);g.stroke()};ln();g.lineWidth=1.2;g.setLineDash([6,4]);g.strokeStyle='#fff';ln();g.setLineDash([]);if(q.s&&q._tab!=='m'){const cx=b.x+b.w/2,X=(cx+q.sx/100*b.h)*z,Y=(line(cx)-q.sy/100*b.h)*z;g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=3;g.beginPath();g.moveTo(cx*z,line(cx)*z);g.lineTo(X,Y);g.stroke();g.strokeStyle='#ffb02e';g.lineWidth=1.4;g.stroke();g.fillStyle='#ffb02e';g.fillRect(X-5,Y-5,10,10);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(X-5.5,Y-5.5,11,11)}},
+    apply(o){if(!C().findItem(L.id))return;const p=C().parentOf(L.id);if(!p)return;const keep={};for(const k of ORDER){const q=old.find(z=>z.castPart===k);if(q)keep[k]={opacity:q.opacity,blend:q.blend,name:q.name,visible:q.visible,mask:q.mask}}
+      for(const q of old){const r=C().parentOf(q.id);if(r)r.arr.splice(r.idx,1)}let i=p.arr.indexOf(L);while(i>0&&p.arr[i].clip)i--;const val=clean(v2);let n=0;for(const k of ORDER){if(!o[k])continue;if(!C().alphaBounds(o[k],0))continue;const N=C().freshLeaf(NAMES[k],o[k]);if(keep[k]){Object.assign(N,keep[k]);if(!N.mask)delete N.mask}N.castOf=key;N.castPart=k;N.cast=val;p.arr.splice(i++,0,N);n++}
+      if(n)L.castKey=key;else delete L.castKey;S().activeId=L.id;C().pushHistory(n?'Shadow and reflection':'Remove shadow');try{window.refreshLayersUI()}catch(e){}C().render();UI().refreshInspector()}})}
+// only numbers and colors that make sense, also from a file somebody else made
+function clean(q){const d=DEF(),o={};for(const k in d){const x=q[k];if(typeof d[k]==='boolean')o[k]=x==null?d[k]:!!x;else if(k==='col')o[k]=/^#[0-9a-f]{6}$/i.test(x)?x:d[k];else if(k==='base')o[k]=Number.isFinite(x)?clamp(x,40,130):null;else o[k]=Number.isFinite(x)?clamp(x,-300,300):d[k]}return o}
+function boot(){if(!window.SupCore||!UI()||!UI().MENUS){setTimeout(boot,90);return}const M=UI().MENUS.find(m=>m.label==='Layer');if(!M||!M.items.some(i=>i&&i.label==='Blend If…')){setTimeout(boot,90);return}if(!M.items.some(i=>i&&i.label==='Shadow and Reflection…')){const i=M.items.findIndex(x=>x&&x.label==='Blend If…');M.items.splice(i+1,0,{label:'Shadow and Reflection…',fn:open});try{UI().buildMenus()}catch(e){}}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,70));else setTimeout(boot,70);
+window.SupCast={open,render,DEF,clean};
+})();

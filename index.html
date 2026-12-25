@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supreme Image Editor</title>
+<meta name="claude:search" content="A full image editor in the browser, like Photoshop, with layers, brushes, selections, filters, text and vector tools. It also animates on a timeline and has a 3D studio, like Blender, for models, characters, moves, sculpting and rendering. Dark interface with tools on the left, the picture in the middle and panels on the right. Also known as Supreme Editor: photo editor, drawing app, comic maker, animation maker, 3D editor.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+  .mi{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;font-size:20px}
+  body.no-mi .mi{display:none}
+  .fb{display:none}
+  body.no-mi .fb{display:inline;font-size:16px}
+  :root{
+    --bg:#16161a; --panel:#1f1f24; --panel2:#26262c; --line:#33333b;
+    --txt:#e8e8ec; --dim:#9a9aa5; --acc:#7c5cff; --acc2:#00d4ff;
+    --btn:#2d2d34; --btn-h:#3a3a44;
+  }
+  html{color-scheme:dark}
+  body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;text-align:left;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+  *{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+  #topBarEl{display:flex;align-items:center;gap:10px;padding:6px 10px;background:linear-gradient(180deg,#232329,#1b1b20);border-bottom:1px solid var(--line)}
+  #logoEl{font-weight:900;letter-spacing:.5px;font-size:15px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+  #logoEl small{font-weight:600;color:var(--dim);-webkit-text-fill-color:var(--dim);font-size:10px;display:block;letter-spacing:2px}
+  #topBarEl{gap:6px}
+  #menuBarEl{display:flex;gap:0;flex-wrap:nowrap;overflow:visible;scrollbar-width:none}
+  #menuBarEl::-webkit-scrollbar{display:none}
+  .menuBtn{position:relative;flex:none}
+  .menuBtn>button{background:transparent;border:0;color:var(--txt);padding:5px 6px;font-size:12px;border-radius:min(var(--rad,0px),6px);cursor:pointer}
+  .menuBtn>button:hover,.menuBtn.open>button{background:var(--btn-h)}
+  .drop{position:absolute;top:100%;left:0;min-width:230px;background:#24242b;border:1px solid var(--line);border-radius:min(var(--rad,0px),10px);padding:6px;z-index:200;box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}
+  .menuBtn.open .drop{display:block}
+  .drop button,.sub button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;color:var(--txt);padding:7px 9px;border-radius:min(var(--rad,0px),7px);cursor:pointer;font-size:13px;text-align:left}
+  .drop button:hover,.sub button:hover{background:#34343e}
+  .drop button span.k,.sub button span.k{color:var(--dim);font-size:11px}
+  .drop button.off,.sub button.off{opacity:.38;cursor:default}
+  .drop button.off:hover,.sub button.off:hover{background:transparent}
+  .drop hr,.sub hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+  .subWrap{position:relative}
+  .subWrap>.sub{display:none;position:absolute;left:100%;top:-6px;min-width:230px;background:#24242b;border:1px solid var(--line);border-radius:min(var(--rad,0px),10px);padding:6px;z-index:210;box-shadow:12px 12px 40px rgba(0,0,0,.5)}
+  .subWrap:not(.off):hover>.sub{display:block}
+  .subWrap>.subBtn span.k{font-size:15px;color:var(--dim)}
+  #quickActionsEl{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .pill{background:var(--btn);border:1px solid var(--line);color:var(--txt);border-radius:var(--rad,0px);padding:6px 12px;cursor:pointer;font-size:12px}
+  .pill:hover{background:var(--btn-h)}
+  .pill.primary{background:linear-gradient(90deg,var(--acc),#5b8cff);border:0;font-weight:700}
+  #toolOptionsEl{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:40px}
+  #toolOptionsEl label{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px}
+  #toolOptionsEl input[type=range]{width:110px;accent-color:var(--acc)}
+  #toolOptionsEl input[type=color]{width:32px;height:24px;padding:0}
+  #toolOptionsEl input[type=number],#toolOptionsEl select,#toolOptionsEl input[type=text]{background:#141419;border:1px solid var(--line);color:var(--txt);border-radius:min(var(--rad,0px),6px);padding:4px 6px;font-size:12px}
+  #mainEl{flex:1;display:flex;min-height:0}
+  #toolBarEl{width:56px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:4px;overflow-y:auto}
+  .toolBtn{width:44px;height:44px;border-radius:min(var(--rad,0px),10px);border:1px solid transparent;background:transparent;color:var(--txt);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;gap:1px}
+  .toolBtn small{font-size:8px;color:var(--dim)}
+  .toolBtn:hover{background:var(--btn-h)}
+  .toolBtn.active{background:#33334a;border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+  .toolBtn.off{opacity:.32}
+  .toolBtn:disabled{cursor:default}
+  .tsep{width:80%;height:1px;background:var(--line);margin:4px 0}
+  #viewPortEl{flex:1;position:relative;overflow:auto;background:#101014;background-image:radial-gradient(#22222a 1px,transparent 1px);background-size:22px 22px;display:flex;min-width:0;padding:40px}
+  #stageEl{position:relative;margin:auto;box-shadow:0 20px 80px rgba(0,0,0,.6);flex:none}
+  #checkerEl{position:absolute;inset:0;background:repeating-conic-gradient(#3a3a42 0 25%,#2b2b32 0 50%) 0 0/20px 20px;border-radius:min(var(--rad,0px),2px)}
+  #picEl{position:absolute;inset:0;overflow:hidden;border-radius:min(var(--rad,0px),2px)}
+  #displayCanvasEl,#underCanvasEl,#linesCanvasEl,#overlayCanvasEl{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #linesCanvasEl{pointer-events:none}
+  #overlayCanvasEl{border-radius:min(var(--rad,0px),2px)}
+  #displayCanvasEl{background:transparent}
+  #overlayCanvasEl{cursor:crosshair}
+  #sideBarEl{width:300px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  #sideTabsEl{display:flex;gap:2px;padding:6px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  #sideTabsEl button{flex:1 0 28%;background:transparent;border:0;color:var(--dim);padding:8px 2px;border-radius:min(var(--rad,0px),8px);cursor:pointer;font-size:10.5px;font-weight:700;white-space:nowrap}
+  #sideTabsEl button.active{background:var(--btn-h);color:var(--txt)}
+  .sidePane{flex:1;overflow-y:auto;padding:10px;display:none;min-height:0}
+  .sidePane.active{display:block}
+  .row{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .row label{color:var(--dim);font-size:12px;min-width:86px}
+  .row input[type=range]{flex:1;accent-color:var(--acc)}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:min(var(--rad,0px),10px);padding:8px;margin:8px 0}
+  #layersListEl{display:flex;flex-direction:column;gap:6px}
+  .layerItem{display:flex;gap:8px;align-items:center;background:#232329;border:1px solid var(--line);border-radius:min(var(--rad,0px),10px);padding:6px;cursor:pointer}
+  .layerItem.active{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+  .layerItem canvas{width:44px;height:44px;border-radius:min(var(--rad,0px),6px);background:repeating-conic-gradient(#444 0 25%,#222 0 50%) 0 0/12px 12px;flex:none}
+  .layerItem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  .layerItem .nm input{width:100%;background:#111;border:1px solid var(--acc);color:#fff;border-radius:min(var(--rad,0px),4px);font-size:12px}
+  .iconBtn{background:var(--btn);border:1px solid var(--line);color:var(--txt);border-radius:min(var(--rad,0px),8px);padding:5px 8px;cursor:pointer;font-size:12px}
+  .iconBtn:hover{background:var(--btn-h)}
+  .iconBtn:disabled{opacity:.4;cursor:default}
+  #historyListEl{display:flex;flex-direction:column;gap:2px}
+  .histItem{padding:6px 8px;border-radius:min(var(--rad,0px),7px);cursor:pointer;font-size:12px;color:var(--dim)}
+  .histItem:hover{background:var(--btn)}
+  .histItem.cur{background:#33334a;color:#fff}
+  #statusBarEl{display:flex;gap:14px;align-items:center;padding:5px 10px;background:var(--panel);border-top:1px solid var(--line);font-size:12px;color:var(--dim);flex-wrap:wrap}
+  #statusBarEl b{color:var(--txt)}
+  /* color picker */
+  #svBoxEl{position:relative;width:100%;height:150px;border-radius:min(var(--rad,0px),8px);border:1px solid var(--line);cursor:crosshair;background:red;overflow:hidden}
+  #svCurEl{position:absolute;width:12px;height:12px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 4px #000;pointer-events:none;transform:translate(-50%,-50%)}
+  #hueEl{width:100%;accent-color:red}
+  .swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:6px}
+  .swatches div{height:20px;border-radius:min(var(--rad,0px),5px);cursor:pointer;border:1px solid #0006}
+  /* modal */
+  #modalBackEl{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:500;padding:18px}
+  #modalBackEl.show{display:flex}
+  #modalBoxEl{background:#232329;border:1px solid var(--line);border-radius:min(var(--rad,0px),14px);max-width:min(680px,94vw);width:100%;max-height:90vh;overflow:auto;padding:16px;box-shadow:0 30px 100px rgba(0,0,0,.7)}
+  #modalBoxEl h2{margin:0 0 10px;font-size:16px}
+  #modalBoxEl .frow{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+  #modalBoxEl input[type=number]{width:80px;background:#141419;border:1px solid var(--line);color:#fff;border-radius:min(var(--rad,0px),6px);padding:6px}
+  #modalBoxEl input[type=text]{flex:1;background:#141419;border:1px solid var(--line);color:#fff;border-radius:min(var(--rad,0px),6px);padding:7px}
+  #modalBoxEl input[type=range]{flex:1;accent-color:var(--acc)}
+  .btnRow{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+  .btn{background:var(--btn);border:1px solid var(--line);color:#fff;border-radius:min(var(--rad,0px),9px);padding:8px 14px;cursor:pointer}
+  .btn:hover{background:var(--btn-h)}
+  .btn.primary{background:linear-gradient(90deg,var(--acc),#5b8cff);border:0;font-weight:800}
+  #toastEl{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);background:#111118f2;border:1px solid var(--line);padding:9px 16px;border-radius:var(--rad,0px);z-index:600;display:none;font-size:13px;box-shadow:0 10px 30px #000a}
+  #loaderEl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:700;background:rgba(0,0,0,.45)}
+  #loaderEl.show{display:flex}
+  .spin{width:46px;height:46px;border-radius:50%;border:4px solid #ffffff22;border-top-color:var(--acc2);animation:sp 0.9s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  kbd{background:#111;border:1px solid #444;border-bottom-width:2px;border-radius:min(var(--rad,0px),5px);padding:1px 6px;font-size:11px;font-family:inherit}
+  /* Bottom tool strip: every tool in one reachable horizontal row, no vertical scroll */
+  #toolBarEl{width:100%;flex:none;display:flex;flex-direction:row;align-items:center;gap:8px;padding:5px 10px;background:#1d1d22;border-top:1px solid #101014;overflow:hidden;position:relative}
+  #toolSearchEl{width:120px;flex:none;margin:0;background:#141419;border:1px solid var(--line);color:var(--txt);border-radius:min(var(--rad,0px),6px);padding:5px 7px;font-size:11px}
+  #toolSearchEl:focus{outline:1px solid var(--acc)}
+  #toolBtnsEl{flex:1;min-width:0;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;padding:2px;overflow:visible;box-sizing:border-box}
+  #toolBtnsEl .toolBtn{width:34px;height:34px;flex:none;padding:0;font-size:15px}
+  #toolBtnsEl .toolBtn .mi{font-size:19px}
+  #toolBtnsEl .toolBtn .tn,#toolBtnsEl .toolBtn small{display:none}
+  #toolBtnsEl .tsep{width:1px;height:24px;flex:none;background:var(--line);margin:0 3px}
+  /* fore/back color chips pinned to strip right (like Ps) */
+  #toolColorsEl{margin:0 0 0 auto;padding:0;display:flex;align-items:center;gap:1px;flex:none}
+  .tcStack{position:relative;width:42px;height:42px;flex:none}
+  .tcStack input{position:absolute;width:26px;height:26px;border:1px solid #000;border-radius:min(var(--rad,0px),3px);padding:0;background:none;cursor:pointer}
+  .tcStack input::-webkit-color-swatch-wrapper{padding:0}
+  .tcStack input::-webkit-color-swatch{border:0;border-radius:min(var(--rad,0px),2px)}
+  .tcStack input::-moz-color-swatch{border:0;border-radius:min(var(--rad,0px),2px)}
+  #toolBackColorEl{right:0;bottom:0}
+  #toolForeColorEl{left:0;top:0;box-shadow:0 0 0 1px #eee}
+  #toolSwapBtn{background:transparent;border:0;color:var(--dim);cursor:pointer;font-size:11px;padding:3px;border-radius:min(var(--rad,0px),4px)}
+  #toolSwapBtn:hover{color:#fff;background:var(--btn-h)}
+  #sideResizeEl{width:7px;cursor:col-resize;background:transparent;flex:none}
+  #sideResizeEl:hover{background:#3a3a44}
+ body.panelsHidden #sideBarEl,body.panelsHidden #toolBarEl{display:none}
+ body.panelsHidden #sideResizeEl{display:none}
+ body.no-tips .inspHint,body.no-tips .xf-ophint{display:none}
+  #mainEl{position:relative}
+  #sideHeadEl{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 0 8px;color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.8px}
+  #sideCollapseBtn{background:transparent;border:0;color:var(--dim);cursor:pointer;font-size:13px;padding:4px 8px;border-radius:min(var(--rad,0px),4px);line-height:1}
+  #sideCollapseBtn:hover{color:#fff;background:var(--btn-h)}
+  body.sideHidden #sideBarEl,body.sideHidden #sideResizeEl{display:none}
+  #sideReopenBtn{display:none;position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:60;background:#232329f2;border:1px solid var(--line);border-right:0;color:#cfcfd6;border-radius:min(var(--rad,0px),6px) 0 0 min(var(--rad,0px),6px);padding:12px 5px;cursor:pointer;font-size:13px;line-height:1;writing-mode:vertical-lr}
+  body.sideHidden #sideReopenBtn{display:block}
+  #sideReopenBtn:hover{background:#34343e;color:#fff}
+  /* scrub (DaVinci-style drag values) */
+  .scr{cursor:ew-resize;border-bottom:1px dotted #55555f;-webkit-user-select:none;user-select:none;-webkit-user-select:none}
+  .scr:hover{color:#fff;border-bottom-color:var(--acc2)}
+  .scrubbing{color:var(--acc2)!important;border-bottom-color:var(--acc2)!important}
+  input[data-math]{font-variant-numeric:tabular-nums}
+  /* sticky notes */
+  .noteDiv{position:absolute;width:170px;background:#fff7c2;color:#222;border-radius:min(var(--rad,0px),2px) min(var(--rad,0px),2px) min(var(--rad,0px),8px) min(var(--rad,0px),2px);box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12px;z-index:30;overflow:hidden}
+  .noteDiv .nh{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.08);padding:3px 5px;cursor:grab;font-size:10px;color:#666}
+  .noteDiv .nh button{margin-left:auto;background:transparent;border:0;cursor:pointer;color:#666;font-size:11px}
+  .noteDiv .nh button[data-nrot]{margin-left:0;cursor:grab;border-radius:min(var(--rad,0px),4px);padding:0 3px}
+  .noteDiv .nh button[data-nrot]:hover{background:rgba(0,0,0,.18);color:#111}
+  .noteDiv .nb{padding:6px 8px;min-height:40px;white-space:pre-wrap;word-break:break-word}
+  #topBarEl{position:relative}
+  #docNameEl{position:absolute;top:50%;transform:translateY(-50%);text-align:center;font-size:15px;font-weight:800;color:#fff;padding:4px 12px;border-radius:min(var(--rad,0px),4px);cursor:text;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px;pointer-events:auto}
+  #docNameEl:hover{background:var(--btn-h)}
+  /* guide */
+  .guideSec{margin:12px 0;border:1px solid var(--line);border-radius:min(var(--rad,0px),10px);overflow:hidden}
+  .guideSec h3{margin:0;padding:9px 12px;background:#1b1b20;font-size:13px}
+  .guideSec .gb{display:flex;gap:12px;padding:10px 12px;align-items:flex-start}
+  .guideSec .gb svg{flex:none;background:#101014;border:1px solid var(--line);border-radius:min(var(--rad,0px),8px)}
+  .guideSec p{margin:0 0 6px;font-size:12.5px;color:#cfcfd6}
+  .guideSec kbd{background:#111;border:1px solid #444;border-bottom-width:2px;border-radius:min(var(--rad,0px),5px);padding:1px 6px;font-size:11px}
+  /* inspector (Resolve-style) */
+  #inspectorEl{font-size:12px}
+  .inspTabs{display:flex;gap:0;background:#141419;border-radius:min(var(--rad,0px),9px);padding:3px;margin-bottom:8px}
+  .inspTabs button{flex:1;background:transparent;border:0;color:var(--dim);padding:7px;border-radius:min(var(--rad,0px),7px);cursor:pointer;font-weight:700;font-size:12px}
+  .inspTabs button.active{background:#33334a;color:#fff}
+  .inspToolRow{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:min(var(--rad,0px),10px);padding:8px;margin-bottom:8px}
+  .inspDot{width:10px;height:10px;border-radius:50%;background:#ff5f57;flex:none}
+  .inspToolRow .tnm{font-weight:800;font-size:13px;flex:1}
+  .inspToolRow .tg{color:var(--dim);font-size:13px}
+  .inspIconBtn{background:transparent;border:0;color:var(--dim);cursor:pointer;font-size:14px;padding:3px;border-radius:min(var(--rad,0px),6px)}
+  .inspIconBtn:hover{background:var(--btn-h);color:#fff}
+  .inspSub{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:8px}
+  .inspSub button{flex:1;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:8px 4px;cursor:pointer;font-size:12px}
+  .inspSub button.active{color:#fff;border-bottom-color:var(--acc2)}
+  .inspRow{display:flex;align-items:center;gap:7px;margin:7px 0}
+  .inspRow>label{width:86px;color:var(--dim);font-size:11.5px;flex:none}
+  .inspRow input[type=range]{flex:1;accent-color:#8a8a95;min-width:0}
+  .inspRow input[type=number],.inspRow input[type=text]{width:64px;background:#0f0f13;border:1px solid var(--line);color:#fff;border-radius:min(var(--rad,0px),6px);padding:5px;font-size:12px}
+  .inspRow select{flex:1;background:#0f0f13;border:1px solid var(--line);color:#fff;border-radius:min(var(--rad,0px),6px);padding:5px;font-size:12px;min-width:0}
+  .inspRow .dia{background:transparent;border:0;color:#55555f;cursor:pointer;font-size:10px;padding:2px}
+  .inspRow .dia.set{color:var(--acc2)}
+  .inspRow .dia:hover{color:#fff}
+  .inspSec{color:var(--txt);font-weight:800;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin:12px 0 4px;border-top:1px solid var(--line);padding-top:10px}
+  .inspCheck{display:flex;align-items:center;gap:8px;margin:7px 0;color:var(--txt)}
+  .inspHint{color:var(--dim);font-size:11px;text-align:center;margin:8px 0}
+  @media (max-width:900px){
+    #sideBarEl{width:240px}
+    #logoEl{font-size:12px}
+    #logoEl small{font-size:8px}
+  }
+  @media (max-width:640px){
+    #mainEl{flex-direction:column}
+    #topBarEl{flex-wrap:nowrap;overflow-x:hidden}
+    #logoEl{flex:none}
+    #menuBarEl{flex-wrap:nowrap;overflow-x:auto;flex:1}
+    #menuBarEl .menuBtn>button{padding:6px 7px;font-size:12px;white-space:nowrap}
+    #quickActionsEl{flex:none}
+    #quickActionsEl .pill{padding:5px 9px;font-size:11px}
+    #toolBarEl{padding:5px 8px}
+    #toolSearchEl{display:none}
+    #toolColorsEl{display:none}
+    #sideResizeEl{display:none!important}
+    .toolBtn{flex:none}
+    #viewPortEl{min-height:34vh}
+    #sideBarEl{width:100%!important;max-width:100vw;border-left:0;border-top:1px solid var(--line);max-height:40vh}
+  }
+
+  /* ---- Pro (DaVinci-grade) overrides ---- */
+  :root{--bg:#19191d;--panel:#202025;--panel2:#26262c;--line:#2e2e35;--txt:#d7d7de;--dim:#8e8e99;--acc:#4d7cfe;--acc2:#37c6ff;--btn:#2a2a31;--btn-h:#35353d}
+  body{font:12px/1.5 Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;letter-spacing:.1px}
+  #topBarEl{gap:8px;padding:0 8px;height:38px;background:#1c1c21;border-bottom:1px solid #101014}
+  #logoEl{font-size:12px;font-weight:800;letter-spacing:1.5px}
+  #logoEl small{font-size:8px;letter-spacing:3px;color:#6a6a75;-webkit-text-fill-color:#6a6a75}
+  #menuBarEl .menuBtn>button{padding:5px 8px;font-size:12px;color:var(--txt);border-radius:min(var(--rad,0px),4px)}
+  #quickActionsEl{gap:6px}
+  #quickActionsEl{gap:4px}
+  .pill{border-radius:min(var(--rad,0px),4px);padding:4px 8px;font-size:11px}
+  .pill.primary{padding:4px 12px;font-size:12px}
+  .pill.primary{background:#2f6bff;border-color:#2f6bff}
+  #toolOptionsEl{background:#1e1e23;border-bottom:1px solid #101014;min-height:36px;padding:4px 8px;font-size:12px}
+  #toolBarEl{background:#1d1d22;border-top:1px solid #101014}
+  .toolBtn{border-radius:min(var(--rad,0px),4px);font-size:13px}
+  .toolBtn.active{background:#2c3a5e;border-color:#2f6bff;box-shadow:none}
+  .toolBtn small{font-size:9px;color:#7a7a86;background:#141419;border:1px solid #2c2c33;border-radius:min(var(--rad,0px),4px);padding:0 4px}
+  #sideBarEl{background:#1d1d22;border-left:1px solid #101014;width:292px}
+  #sideTabsEl button{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;border-radius:min(var(--rad,0px),4px);color:#8a8a95}
+  #sideTabsEl button.active{background:#2b2b32;color:#fff}
+  .sidePane{padding:8px}
+  .card{border-radius:min(var(--rad,0px),6px);background:#232329;border-color:#2c2c33}
+  .iconBtn{border-radius:min(var(--rad,0px),4px);font-size:11px;padding:4px 7px;background:#2b2b32;border-color:#3a3a42}
+  #statusBarEl{background:#1c1c21;border-top:1px solid #101014;font-size:11px;color:#8a8a95}
+  /* scopes strip */
+  #scopesBarEl{display:none;background:#141417;border-top:1px solid #101014;padding:6px 10px;gap:12px;align-items:center}
+  #scopesBarEl.show{display:flex}
+  #scopesBarEl canvas{background:#0b0b0d;border:1px solid #2a2a31;border-radius:min(var(--rad,0px),4px)}
+  #scopesBarEl select{background:#1e1e24;border:1px solid #333;color:#ddd;border-radius:min(var(--rad,0px),4px);padding:4px 6px;font-size:11px}
+  /* inspector pro rows */
+  .inspRow>label{color:#8a8a95;font-size:11px;text-transform:uppercase;letter-spacing:.4px;width:92px}
+  .inspRow input[type=number],.inspRow input[type=text]{background:#141419;border-color:#333}
+  /* new-project picker (template dialog) */
+  #modalBoxEl.wide{max-width:min(980px,96vw)}
+  .npWrap{display:flex;gap:14px;align-items:flex-start}
+  .npLeft{flex:1;min-width:0}
+  .npTabs{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 10px}
+  .npTabs button{background:transparent;border:0;color:#cfcfd6;font:inherit;font-size:12px;padding:6px 10px;border-radius:min(var(--rad,0px),4px);cursor:pointer}
+  .npTabs button:hover{background:#2c2c34;color:#fff}
+  .npTabs button.on{background:#17171c;color:#fff;box-shadow:inset 0 0 0 1px #3a3a44}
+  .npGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;overflow-y:auto;max-height:46vh;padding:2px;align-content:start}
+  .npCard{background:#1b1b20;border:1px solid #33333b;border-radius:min(var(--rad,0px),6px);padding:10px 6px 8px;cursor:pointer;text-align:center;min-width:0}
+  .npCard:hover{border-color:#8a8a95}
+  .npCard.sel{border-color:#e8822a;box-shadow:0 0 0 1px #e8822a}
+  .npThumb{height:76px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+  .npThumb i{display:block;border:1px solid #8a8a95;background:transparent}
+  .npCard.sel .npThumb i{border-color:#e8822a}
+  .npCard b{display:block;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .npCard span{color:var(--dim);font-size:10px}
+  .npMediaRow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .npRight{flex:none;width:262px;background:#2b2b32;border-radius:min(var(--rad,0px),8px);padding:12px;display:flex;flex-direction:column;gap:9px}
+  .npRight label.npLab{display:block;color:#cfcfd6;font-size:11px;margin-bottom:3px}
+  .npRight input[type=text],.npRight input[type=number]{width:100%;background:#141419;border:1px solid #3a3a44;color:#fff;border-radius:min(var(--rad,0px),4px);padding:7px 6px;box-sizing:border-box}
+  .npRight input[type=number]::-webkit-inner-spin-button,.npRight input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .npRight input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  .npRight select{width:100%;background:#141419;border:1px solid #3a3a44;color:#fff;border-radius:min(var(--rad,0px),4px);padding:7px;box-sizing:border-box}
+  .npRight select:disabled{opacity:.55}
+  .npWHRow{display:flex;gap:6px;align-items:center}
+  .npWHRow input{flex:1;min-width:0}
+  .npSwap{flex:none;width:26px;height:26px;border-radius:min(var(--rad,0px),4px);border:1px solid #3a3a44;background:#141419;color:#fff;cursor:pointer}
+  .npSwap:hover{background:#000}
+  .npBgRow{display:flex;gap:6px;align-items:center}
+  .npBgRow select{flex:1}
+  .npSw{flex:none;width:34px;height:26px;border-radius:min(var(--rad,0px),4px);border:1px solid #555;background:#fff}
+  .npSw.trans{background:repeating-conic-gradient(#888 0 25%,#fff 0 50%) 0 0/10px 10px}
+  .npMeta{color:#8a8a95;font-size:10px;min-height:14px}
+  .npCreate{width:100%;padding:9px}
+  .npX{background:transparent;border:0;color:#cfcfd6;font-size:16px;cursor:pointer;padding:2px 8px;border-radius:min(var(--rad,0px),4px)}
+  .npX:hover{color:#fff;background:#ffffff18}
+  @media (max-width:760px){.npWrap{flex-direction:column}.npRight{width:100%}.npGrid{grid-template-columns:repeat(3,1fr);max-height:32vh}}
+  /* rectangular UI: no bubbles — sharp 4px corners on all panels/buttons */
+  #toastEl,.pill,#modalBoxEl,.drop,.card,.layerItem,.layerItem canvas,.btn,.iconBtn,.toolBtn,.npCard,.guideSec,.guideSec .gb svg,.inspToolRow,.inspSub button,.inspTabs button,.histItem,kbd,#svBoxEl,#scopeCanvasEl,#scopesBarEl canvas,.swatches div{border-radius:min(var(--rad,0px),4px)}
+  /* sharp UI: zero rounded corners on any chrome — no smooth/bubbly edges */
+  .pill,.toolBtn,#sideTabsEl button,.inspTabs button,.card,.layerItem,.layerItem canvas,.iconBtn,.btn,#toastEl,#modalBoxEl,.drop,.sub,#menuBarEl .menuBtn>button,.histItem,kbd,#svBoxEl,.swatches div,#scopesBarEl canvas,#scopeCanvasEl,#toolSearchEl,#toolOptionsEl input,#toolOptionsEl select,.tcStack input,.tcStack input::-webkit-color-swatch-wrapper,.npCard,.npRight input,.npRight select,.npSw,#docNameEl,#sideReopenBtn,.guideSec,.guideSec .gb svg,#timelineBarEl *,#statusBarEl .iconBtn{border-radius:0!important}
+
+</style>
+<link rel="stylesheet" href="src/supreme-theme.css">
+<link rel="stylesheet" href="src/supreme-clean.css">
+<link rel="stylesheet" href="src/supreme-pro.css">
+<link rel="stylesheet" href="src/supreme-windows.css">
+
+<div id="topBarEl">
+  <div id="logoEl">SUPREME<small>IMAGE EDITOR</small></div>
+  <nav id="menuBarEl" aria-label="menus"></nav>
+    <span id="docNameEl" title="Project name — double-click to rename">Untitled</span>
+  <div id="quickActionsEl">
+    <button class="pill" id="saveProjBtn" title="Save project file">Save</button>
+    <button class="pill primary" id="exportBtn">Export</button>
+  </div>
+</div>
+<div id="toolOptionsEl"></div>
+<div id="mainEl">
+  <div id="viewPortEl"><div id="boardEl"><div id="stageEl"><div id="checkerEl"></div><div id="picEl"><canvas id="underCanvasEl" style="display:none"></canvas><canvas id="displayCanvasEl"></canvas></div><canvas id="linesCanvasEl"></canvas><canvas id="overlayCanvasEl"></canvas></div></div></div>
+  <div id="sideResizeEl" title="Drag to resize panel"></div>
+ <aside id="sideBarEl">
+    <div id="sideHeadEl"><span>Panel&nbsp;&nbsp;·&nbsp;&nbsp;Tab = all</span><button id="sideCollapseBtn" title="Hide sidebar (\)" class="icBtn"><svg class="ic" data-ico="panel-right-close"></svg><span>Hide</span></button></div>
+   <div id="sideTabsEl">
+      <button data-pane="inspectorPaneEl" class="active">Inspector</button>
+      <button data-pane="scopesPaneEl">Scopes</button>
+      <button data-pane="layersPaneEl">Layers</button>
+      <button data-pane="colorPaneEl">Color</button>
+      <button data-pane="adjustPaneEl">Adjust</button>
+      <button data-pane="gradePaneEl">Grade</button>
+      <button data-pane="histPaneEl">History</button>
+    </div>
+    <div class="sidePane active" id="inspectorPaneEl"><div id="inspectorEl"></div></div>
+    <div class="sidePane" id="scopesPaneEl">
+      <div class="row"><label>Scope</label><select id="scopeModeSel" style="flex:1;background:var(--x141419,#141419);border:1px solid var(--line);color:var(--xffffff,#ffffff);border-radius:min(var(--rad,0px),6px);padding:5px"><option value="parade">RGB Parade</option><option value="waveform">Waveform (luma)</option><option value="histogram">Histogram</option><option value="vectorscope">Vectorscope</option></select></div>
+      <canvas id="scopeCanvasEl" width="264" height="170" style="width:100%;background:var(--x0b0b0d,#0b0b0d);border:1px solid var(--line);border-radius:min(var(--rad,0px),6px)"></canvas>
+      <div class="row"><label>Scale</label><span style="color:var(--x888888,#888888);font-size:11px">0 — 128 — 256 — 512 — 768 — 1023</span></div>
+      <div class="row"><button class="iconBtn" id="scopesRefreshBtn">Refresh</button><span style="color:var(--x777777,#777777);font-size:11px">Updates on every edit (throttled)</span></div>
+    </div>
+    <div class="sidePane" id="layersPaneEl">
+      <div id="lyTop"><div class="row">
+        <label>Blend</label>
+        <select id="blendSel" style="flex:1;background:var(--x141419,#141419);border:1px solid var(--line);color:var(--xffffff,#ffffff);border-radius:min(var(--rad,0px),6px);padding:5px"></select>
+      </div>
+      <div class="row"><label>Opacity</label><input type="range" id="layerOpRange" min="0" max="100" value="100"><b id="layerOpVal">100%</b></div>
+     <div class="row"><label>Fill</label><input type="range" id="layerFillRange" min="0" max="100" value="100"><b id="layerFillVal">100%</b></div>
+      <div class="lyFind" style="display:none"><input type="search" id="lySearch" placeholder="Find a layer…" aria-label="Find a layer"></div></div>
+      <div id="layersListEl"></div>
+      <div id="layBar" role="toolbar" aria-label="Layer actions">
+        <button class="iconBtn icBtn" id="lyFxBtn" title="Layer effects…" aria-label="Layer effects"><svg class="ic" data-ico="square-function"></svg></button>
+        <button class="iconBtn icBtn" id="maskBtn" title="Add a mask (shows just the selection, if there is one)" aria-label="Add mask"><svg class="ic" data-ico="contrast"></svg></button>
+        <button class="iconBtn icBtn" id="lyAdjBtn" title="New fill or adjustment layer" aria-label="New fill or adjustment layer"><svg class="ic" data-ico="circle-half"></svg></button>
+        <button class="iconBtn icBtn" id="addFolderBtn" title="New folder" aria-label="New folder"><svg class="ic" data-ico="folder-plus"></svg></button>
+        <button class="iconBtn icBtn" id="addLayerBtn" title="New layer (Ctrl+Shift+N)" aria-label="New layer"><svg class="ic" data-ico="plus"></svg></button>
+        <button class="iconBtn icBtn" id="dupLayerBtn" title="Duplicate (Ctrl+J)" aria-label="Duplicate layer"><svg class="ic" data-ico="copy"></svg></button>
+        <button class="iconBtn icBtn" id="mergeBtn" title="Merge down" aria-label="Merge down"><svg class="ic" data-ico="merge"></svg></button>
+        <button class="iconBtn icBtn" id="delLayerBtn" title="Delete" aria-label="Delete layer"><svg class="ic" data-ico="trash-2"></svg></button>
+      </div>
+      <details class="card" id="layFxCard"><summary>Quick effects</summary>
+        <div class="row"><label>Shadow</label><input type="range" id="fxShadowRange" min="0" max="60" value="0"></div>
+        <div class="row"><label>Glow</label><input type="range" id="fxGlowRange" min="0" max="60" value="0"></div>
+        <div class="row"><label>Stroke</label><input type="range" id="fxStrokeRange" min="0" max="60" value="0"></div>
+      </details>
+    </div>
+    <div class="sidePane" id="colorPaneEl">
+      <div id="svBoxEl"><div id="svCurEl"></div></div>
+      <input type="range" id="hueEl" min="0" max="360" value="250" style="margin-top:8px">
+      <div class="row"><label>Fore</label><input type="color" id="foreColorInput" value="#ffffff"><input type="text" id="hexInput" value="#ffffff" style="background:var(--x141419,#141419);border:1px solid var(--line);color:var(--xffffff,#ffffff);border-radius:min(var(--rad,0px),6px);padding:5px;width:90px"><button class="iconBtn icBtn" id="swapBtn" title="Swap colors" aria-label="Swap colors"><svg class="ic" data-ico="arrow-left-right"></svg></button></div>
+      <div class="row"><label>Back</label><input type="color" id="backColorInput" value="#000000"></div>
+      <div class="row"><label>R</label><input type="range" id="rRange" min="0" max="255" value="255"><b id="rVal">255</b></div>
+      <div class="row"><label>G</label><input type="range" id="gRange" min="0" max="255" value="255"><b id="gVal">255</b></div>
+      <div class="row"><label>B</label><input type="range" id="bRange" min="0" max="255" value="255"><b id="bVal">255</b></div>
+      <div class="swatches" id="swatchCtn"></div>
+    </div>
+    <div class="sidePane" id="adjustPaneEl">
+      <div class="card"><b>Quick adjust (active layer)</b>
+        <div class="row"><label>Brightness</label><input type="range" id="qBright" min="-100" max="100" value="0"></div>
+        <div class="row"><label>Contrast</label><input type="range" id="qContrast" min="-100" max="100" value="0"></div>
+        <div class="row"><label>Saturate</label><input type="range" id="qSat" min="-100" max="100" value="0"></div>
+        <div class="row"><label>Temp</label><input type="range" id="qTemp" min="-100" max="100" value="0"></div>
+        <div class="row"><button class="iconBtn" id="qApplyBtn">Apply</button><button class="iconBtn" id="qResetBtn">Reset</button></div>
+      </div>
+      <div class="card"><b>Pro adjustments</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px" id="adjustBtnsCtn"></div></div>
+      <div class="card"><b>Filters</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px" id="filterBtnsCtn"></div></div>
+    </div>
+    <div class="sidePane" id="gradePaneEl"><div id="gradeEl"></div></div>
+   <div class="sidePane" id="histPaneEl"><div id="historyListEl"></div><div class="row"><button class="iconBtn" id="clearHistBtn">Clear</button></div></div>
+  </aside>
+  <button id="sideReopenBtn" title="Show sidebar (\)"><svg class="ic" data-ico="panel-right-open"></svg><span>Panel</span></button>
+</div>
+<div id="toolBarEl" role="toolbar" aria-label="tools"><input id="toolSearchEl" placeholder="Search tools" autocomplete="off"><div id="toolBtnsEl"></div><div id="toolColorsEl"><div class="tcStack"><input type="color" id="toolBackColorEl" value="#ffffff" title="Background color"><input type="color" id="toolForeColorEl" value="#000000" title="Foreground color"></div><button id="toolSwapBtn" title="Swap fore/back (X)" aria-label="Swap colors"><svg class="ic" data-ico="arrow-left-right"></svg></button></div></div>
+<div id="scopesBarEl"><canvas id="scopeStripCanvasEl" width="420" height="110"></canvas><div style="display:flex;flex-direction:column;gap:6px"><select id="scopeStripModeSel"><option value="parade">Parade</option><option value="waveform">Waveform</option><option value="histogram">Histogram</option><option value="vectorscope">Vectorscope</option></select><span style="color:var(--x777777,#777777);font-size:11px">RGB parade · 0–1023</span></div></div>
+<div id="statusBarEl"><span>Doc: <b id="docSizeEl">—</b></span><span>Zoom: <b id="zoomEl">100%</b> <button class="iconBtn" id="fitBtn">Fit</button> <button class="iconBtn" id="zoom100Btn">100%</button></span><span>Cursor: <b id="cursorEl">—</b></span><span>RGB: <b id="rgbEl">—</b></span><span>Layer: <b id="activeLayerEl">—</b></span><span style="margin-left:auto" id="memEl"></span></div>
+
+<div id="modalBackEl"><div id="modalBoxEl"></div></div>
+<div id="toastEl"></div>
+<div id="loaderEl"><div class="spin"></div></div>
+<input type="file" id="fileInput" accept="image/*,video/*" hidden multiple>
+<input type="file" id="projectInput" accept=".json,.supreme.json,application/json" hidden>
+
+<script src="src/supreme-icons.js"></script>
+<script src="src/supreme-boot.js"></script>
+<script src="src/supreme-canvasfilter.js"></script>
+<script src="src/supreme-blendx.js"></script>
+<script src="src/supreme-host.js"></script>
+<script src="src/supreme-i18n.js"></script>
+<script src="src/supreme-noai.js"></script>
+<script src="src/supreme-prefs.js"></script>
+<script src="src/supreme-view.js"></script>
+<script src="src/supreme-core.js"></script>
+<script src="src/supreme-adjust.js"></script>
+<script src="src/supreme-fx.js"></script>
+<script src="src/supreme-layerstyle.js"></script>
+<script src="src/supreme-tools.js"></script>
+<script src="src/supreme-windows.js"></script>
+<script src="src/supreme-ui.js"></script>
+<script src="src/supreme-layers.js"></script>
+<script src="src/supreme-layerxf.js"></script>
+<script src="src/supreme-textwarp.js"></script>
+<script src="src/supreme-text.js"></script>
+<script src="src/supreme-xform.js"></script>
+<script src="src/supreme-crop.js"></script>
+<script src="src/supreme-lassoedit.js"></script>
+<script src="src/supreme-script.js"></script>
+<script src="src/supreme-anim.js"></script>
+<script src="src/supreme-anim2.js"></script>
+<script src="src/supreme-light.js"></script>
+<script src="src/supreme-custom.js"></script>
+<script src="src/supreme-palette.js"></script>
+<script src="src/supreme-extras.js"></script>
+<script src="src/supreme-psd.js"></script>
+<script src="src/supreme-brushx.js"></script>
+<script src="src/supreme-ai.js"></script>
+<script src="src/supreme-photo2.js"></script>
+<script src="src/supreme-actions.js"></script>
+<script src="src/supreme-export.js"></script>
+<script src="src/supreme-rulers.js"></script>
+<script src="src/supreme-rig.js"></script>
+<script src="src/supreme-symbols.js"></script>
+<script src="src/supreme-vector.js"></script>
+<script src="src/supreme-keyset.js"></script>
+<script src="src/supreme-workflow.js"></script>
+<script src="src/supreme-modules.js"></script>
+<script src="src/supreme-help.js"></script>
+<script src="src/supreme-why.js"></script>
+<script src="src/supreme-blend.js"></script>
+<script src="src/supreme-studio3d.js"></script>
+<script src="src/supreme-env3d.js"></script>
+<script src="src/supreme-pt.js"></script>
+<script src="src/supreme-render3d.js"></script>
+<script src="src/supreme-uv.js"></script>
+<script src="src/supreme-paint3d.js"></script>
+<script src="src/supreme-uvedit.js"></script>
+<script src="src/supreme-shapes.js"></script>
+<script src="src/supreme-weights.js"></script>
+<script src="src/supreme-curves3d.js"></script>
+<script src="src/supreme-constr3d.js"></script>
+<script src="src/supreme-simcore.js"></script>
+<script src="src/supreme-sim3d.js"></script>
+<script src="src/supreme-hair3d.js"></script>
+<script src="src/supreme-comb3d.js"></script>
+<script src="src/supreme-fx3d.js"></script>
+<script src="src/supreme-depth.js"></script>
+<script src="src/supreme-nature3d.js"></script>
+<script src="src/supreme-models3d.js"></script>
+<script src="src/supreme-moves3d.js"></script>
+<script src="src/supreme-library.js"></script>
+<script src="src/supreme-manga.js"></script>
+<script src="src/supreme-pro-tools.js"></script>
+<script src="src/supreme-pro-ui.js"></script>
+<script src="src/supreme-matte.js"></script>
+<script src="src/supreme-heal.js"></script>
+<script src="src/supreme-filters.js"></script>
+<script src="src/supreme-multisel.js"></script>
+<script src="src/supreme-dock.js"></script>
+<script src="src/supreme-tracks.js"></script>
+<script src="src/supreme-motion.js"></script>
+<script src="src/supreme-tracksui.js"></script>
+<script src="src/supreme-sound.js"></script>
+<script src="src/supreme-timeswap.js"></script>
+<script src="src/supreme-movie.js"></script>
+<script src="src/supreme-film.js"></script>
+<script src="src/supreme-scenes.js"></script>
+<script src="src/supreme-camtrack.js"></script>
+<script src="src/supreme-film3d.js"></script>
+<script src="src/supreme-face3d.js"></script>
+<script src="src/supreme-tex3d.js"></script>
+<script src="src/supreme-scene-pics.js"></script>
+<script src="src/supreme-scenes3d.js"></script>
+<script src="src/supreme-people3d.js"></script>
+<script src="src/supreme-maker3d.js"></script>
+<script src="src/supreme-describe3d.js"></script>
+<script src="src/supreme-copy3d.js"></script>
+<script src="src/supreme-refs.js"></script>
+<script src="src/supreme-feel.js"></script>
+<script src="src/supreme-history.js"></script>
+<script src="src/supreme-painting.js"></script>
+<script src="src/supreme-drawguide.js"></script>
+<script src="src/supreme-persp.js"></script>
+<script src="src/supreme-upright.js"></script>
+<script src="src/supreme-planewarp.js"></script>
+<script src="src/supreme-pshape.js"></script>
+<script src="src/supreme-quickmask.js"></script>
+<script src="src/supreme-net.js"></script>
+<script src="src/supreme-photoai.js"></script>
+<script src="src/supreme-lab.js"></script>
+<script src="src/supreme-photofx.js"></script>
+<script src="src/supreme-develop.js"></script>
+<script src="src/supreme-art.js"></script>
+<script src="src/supreme-portrait.js"></script>
+<script src="src/supreme-photo3.js"></script>
+<script src="src/supreme-merge.js"></script>
+<script src="src/supreme-styles.js"></script>
+<script src="src/supreme-trace.js"></script>
+<script src="src/supreme-pixel.js"></script>
+<script src="src/supreme-mockup.js"></script>
+<script src="src/supreme-blendif.js"></script>
+<script src="src/supreme-shapelib.js"></script>
+<script src="src/supreme-cast.js"></script>
+<script src="src/supreme-comps.js"></script>
+<script src="src/supreme-help2.js"></script>
+<script src="src/supreme-keep.js"></script>
+<script src="src/supreme-start-pics.js"></script>
+<script src="src/supreme-start.js"></script>

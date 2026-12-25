@@ -1,0 +1,68 @@
+/* Supreme Blend If: shows a layer only where it, or the picture below it, is light or dark enough (all colors together or red, green, blue alone).
+   The picture itself is never changed. The core asks SupBlendIf while it puts the layers together.
+     L.bif = {gray|r|g|b: {a: [0,0,255,255] this layer, b: [0,0,255,255] below}}: hidden under the first number, fading in up to the second, fading out from the third, hidden above the fourth.
+   Exposes window.SupBlendIf = {on, under, sift, factors, rest, open, controls, toPSD, fromPSD}. */
+(function(){
+"use strict";
+const S=()=>window.Sup,C=()=>window.SupCore,UI=()=>window.SupUI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ico=(n)=>{try{return window.ico(n)}catch(e){return ''}};
+const CH=[['gray','All'],['r','Red'],['g','Green'],['b','Blue']],DEF=()=>[0,0,255,255],PLACE={r:0,g:1,b:2};
+const good=(r)=>Array.isArray(r)&&r.length===4&&r.every((v,i)=>typeof v==='number'&&v>=0&&v<=255&&(!i||v>=r[i-1])),flat=(r)=>!good(r)||(r[1]<=0&&r[2]>=255);
+const parts=(L)=>{const b=L&&L.bif,o=[];if(b&&typeof b==='object')for(const c of CH){const q=Object.prototype.hasOwnProperty.call(b,c[0])?b[c[0]]:null;if(q&&typeof q==='object')o.push([c[0],q])}return o};
+const on=(L)=>parts(L).some(q=>!flat(q[1].a)||!flat(q[1].b)),under=(L)=>parts(L).some(q=>!flat(q[1].b));
+const tabs=new Map();function table(r){const k=r.join();let t=tabs.get(k);if(!t){t=new Float32Array(256);for(let i=0;i<256;i++){const up=i<r[0]?0:i>=r[1]?1:(i-r[0]+.5)/(r[1]-r[0]),dn=i>r[3]?0:i<=r[2]?1:(r[3]-i+.5)/(r[3]-r[2]);t[i]=Math.min(1,up)*Math.min(1,dn)}if(tabs.size>60)tabs.clear();tabs.set(k,t)}return t}
+function plan(L){const a=[],b=[];for(const [c,q] of parts(L)){if(!flat(q.a))a.push([c,table(q.a)]);if(!flat(q.b))b.push([c,table(q.b)])}return {a,b}}
+const val=(d,i,c)=>c==='gray'?(d[i]*77+d[i+1]*151+d[i+2]*28)>>8:d[i+PLACE[c]];
+// how much of every pixel stays, by the colors in d (null: everything)
+function factors(L,d,low){const P=plan(L)[low?'b':'a'];if(!P.length)return null;const n=d.length/4,f=new Float32Array(n);for(let i=0,j=0;j<n;i+=4,j++){if(d[i+3]<3){f[j]=1;continue}let v=1;for(const p of P)v*=p[1][val(d,i,p[0])];f[j]=v}return f}
+/* takes away what is not to be seen from the canvas t, which holds the layer alone; back: the picture below it, the same size */
+function sift(t,L,back){const W=t.width,H=t.height,P=plan(L),g=t.getContext('2d');if(!P.a.length&&!P.b.length)return t;const im=g.getImageData(0,0,W,H),d=im.data,B=P.b.length&&back?back.getContext('2d').getImageData(0,0,W,H).data:null,a=P.a,b=P.b;
+  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;let f=1;for(let k=0;k<a.length;k++)f*=a[k][1][val(d,i,a[k][0])];if(B&&B[i+3]>2)for(let k=0;k<b.length;k++)f*=b[k][1][val(B,i,b[k][0])];if(f<1)d[i+3]=d[i+3]*f+.5|0}
+  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.putImageData(im,0,0);g.restore();return t}
+// what is left to do once the layer's own part is in its pixels
+function rest(b){const o={};let n=0;for(const [c,q] of parts({bif:b}))if(!flat(q.b)){o[c]={a:DEF(),b:q.b.slice()};n++}return n?o:undefined}
+const clean=(b)=>{const o={};let n=0;for(const [c,q] of parts({bif:b})){const a=good(q.a)?q.a.map(Math.round):DEF(),z=good(q.b)?q.b.map(Math.round):DEF();if(!flat(a)||!flat(z)){o[c]={a,b:z};n++}}return n?o:undefined};
+
+/* ---------- Photoshop files ---------- */
+function toPSD(L){if(!on(L))return undefined;const b=clean(L.bif)||{},R=(c)=>b[c]||{a:DEF(),b:DEF()};return {compositeGrayBlendSource:R('gray').a,compositeGraphBlendDestinationRange:R('gray').b,ranges:['r','g','b'].map(c=>({sourceRange:R(c).a,destRange:R(c).b}))}}
+function fromPSD(q){try{if(!q)return undefined;const r=(x)=>good(x)?x.slice():DEF(),o={gray:{a:r(q.compositeGrayBlendSource),b:r(q.compositeGraphBlendDestinationRange)}};['r','g','b'].forEach((c,i)=>{const k=(q.ranges||[])[i];if(k)o[c]={a:r(k.sourceRange),b:r(k.destRange)}});return clean(o)}catch(e){return undefined}}
+
+/* ---------- the controls: two strips from dark to light, each with a dark and a light pair of handles ---------- */
+function hist(cv,c){const o=new Float32Array(256);if(!cv)return o;const k=Math.min(1,300/Math.max(cv.width,cv.height)),w=Math.max(1,Math.round(cv.width*k)),h=Math.max(1,Math.round(cv.height*k)),t=C().mkCanvas(w,h),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(cv,0,0,w,h);const d=g.getImageData(0,0,w,h).data;for(let i=0;i<d.length;i+=4)if(d[i+3]>20)o[val(d,i,c)]++;
+  const s=Float32Array.from(o,(v,i)=>(v+(o[i-1]||v)+(o[i+1]||v))/3),q=Array.from(s).sort((a,b)=>a-b)[250]||1;return s.map(v=>Math.min(1,Math.sqrt(v/Math.max(1,q))))}
+/* b: the settings {gray: {a, b} …} that are changed in place; pic: {a, b} canvases for the little diagrams */
+function controls(host,b,pic,changed){let ch='gray';const cur=()=>b[ch]||(b[ch]={a:DEF(),b:DEF()});
+  const row=(k,n,h)=>`<div class="biR" data-k="${k}"><div class="biN"><b>${n}</b><span></span></div><div class="biB"><canvas width="256" height="34"></canvas><i class="biG"></i><span class="biK">${[0,1,2,3].map(i=>`<button class="biH h${i}" data-i="${i}" aria-label="${['Hidden below','Fully visible from','Fully visible up to','Hidden above'][i]}" title="${i<2?'Dark side':'Light side'} · Alt-drag moves one half for a soft edge"></button>`).join('')}</span></div><label class="biS"><span>Soft edge</span><input type="range" min="0" max="120" value="0"><b>0</b></label><p class="wnN">${h}</p></div>`;
+  host.innerHTML=`<div class="biC" role="group" aria-label="Color">${CH.map(c=>`<button class="btn" data-c="${c[0]}">${c[1]}</button>`).join('')}</div>${row('a','This layer','Hides the dark or the light parts of the layer itself.')}${row('b','The picture below','Lets dark or light parts of the picture below show through.')}`;
+  const draw=()=>{host.querySelectorAll('.biC [data-c]').forEach(q=>{q.classList.toggle('on',q.dataset.c===ch);q.setAttribute('aria-pressed',q.dataset.c===ch);const z=b[q.dataset.c];q.classList.toggle('dot',!!z&&(!flat(z.a)||!flat(z.b)))});host.querySelectorAll('.biR').forEach(r=>{const v=cur()[r.dataset.k],full={gray:'#fff',r:'#f00',g:'#0f0',b:'#00f'}[ch];r.querySelector('.biG').style.background=`linear-gradient(90deg,#000,${full})`;r.querySelectorAll('.biH').forEach((h,i)=>{h.style.left=v[i]/255*100+'%'});r.querySelector('.biN span').textContent=flat(v)?'Everything visible':(v[1]>0?(v[0]===v[1]?v[0]:v[0]+' – '+v[1]):'0')+'  ·  '+(v[2]<255?(v[2]===v[3]?v[2]:v[2]+' – '+v[3]):'255');
+      const s=Math.max(v[1]-v[0],v[3]-v[2]),I=r.querySelector('.biS input');if(document.activeElement!==I)I.value=s;I.style.setProperty('--p',I.value/120*100+'%');r.querySelector('.biS b').textContent=s;
+      const cv=r.querySelector('canvas'),g=cv.getContext('2d'),t=table(v),H=r._h&&r._h.c===ch?r._h.h:(r._h={c:ch,h:hist(pic&&pic[r.dataset.k],ch)}).h,cs=getComputedStyle(r);g.clearRect(0,0,256,34);for(let i=0;i<256;i++){const y=H[i]*33;g.fillStyle=cs.getPropertyValue('--muted')||'#777';g.globalAlpha=.22;g.fillRect(i,34-y,1,y);g.globalAlpha=t[i];g.fillStyle=cs.getPropertyValue('--accent')||'#3b82f6';g.fillRect(i,34-y,1,y)}g.globalAlpha=1})};
+  host.querySelectorAll('.biC [data-c]').forEach(q=>q.onclick=()=>{ch=q.dataset.c;draw()});
+  host.querySelectorAll('.biR').forEach(r=>{const k=r.dataset.k,bar=r.querySelector('.biB');
+    const put=(i,x,alone)=>{const v=cur()[k],low=i<2,m=low?0:2,w=v[m+1]-v[m];x=Math.round(clamp(x,0,255));if(alone)v[i]=x;else{/* the pair moves together */if(low){v[0]=clamp(i===0?x:x-w,0,255-w);v[1]=v[0]+w}else{v[2]=clamp(i===2?x:x-w,0,255-w);v[3]=v[2]+w}}
+      /* nothing overtakes anything */if(low){v[0]=Math.min(v[0],v[2]);v[1]=clamp(v[1],v[0],v[2])}else{v[3]=Math.max(v[3],v[1]);v[2]=clamp(v[2],v[1],v[3])}if(alone){if(i===0)v[1]=Math.max(v[1],v[0]);if(i===3)v[2]=Math.min(v[2],v[3])}draw();changed()};
+    r.querySelectorAll('.biH').forEach((h,i)=>{h.onpointerdown=(e)=>{if(e.button)return;e.preventDefault();h.focus();h.setPointerCapture(e.pointerId);const bx=bar.getBoundingClientRect(),v=cur()[k],m=i<2?0:2,joined=v[m]===v[m+1];let me=i;const at=(q)=>(q.clientX-bx.left)/bx.width*255,off=at(e)-v[i];
+        const mv=(q)=>{const x=at(q)-off,alone=q.altKey||e.altKey;if(alone&&joined){/* pulled apart: the outer half goes outwards, the inner half inwards */me=x<v[m]?m:m+1}put(alone?me:i,x,alone)},up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);changed(true)};h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)};
+      h.onkeydown=(e)=>{const d={ArrowLeft:-1,ArrowRight:1,ArrowDown:-1,ArrowUp:1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();put(i,cur()[k][i]+d*(e.shiftKey?10:1),e.altKey);changed(true)};h.ondblclick=()=>{const v=cur()[k];if(i<2)v[0]=v[1]=0;else v[2]=v[3]=255;draw();changed(true)}});
+    const I=r.querySelector('.biS input');I.oninput=()=>{const v=cur()[k],s=+I.value;if(v[1]>0)v[0]=clamp(v[1]-s,0,v[1]);if(v[2]<255)v[3]=clamp(v[2]+s,v[2],255);draw();changed()};I.onchange=()=>changed(true)});
+  draw();return {draw,reset(){for(const c of CH)delete b[c[0]];draw();changed(true)}}}
+
+/* ---------- the window ---------- */
+function open(){const L=C().getActive();if(!L){C().toast('No layer');return}if(!css.isConnected)document.head.appendChild(css);const was=L.bif,b=clean(L.bif)||{};
+  const box=UI().openModal(`<h2 data-ic="blend" data-sub="${C().escH?C().escH(L.name||''):String(L.name||'').replace(/[&<>"]/g,'')}">Blend If</h2><div id="biBody"></div><div class="btnRow"><button class="btn" id="biR">Reset</button><span style="flex:1"></span><button class="btn" id="mCancel">Cancel</button><button class="btn primary" id="mOk">OK</button></div>`);
+  let raf=0;const live=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{L.bif=clean(b);if(!L.bif)delete L.bif;C().render()})},K=controls(box.querySelector('#biBody'),b,pics(L),live);
+  const back=()=>{cancelAnimationFrame(raf);if(was)L.bif=was;else delete L.bif;C().render()};
+  UI().onDismiss(()=>{UI().onDismiss(null);back();UI().closeModal()});box.querySelector('#mCancel').onclick=()=>{UI().onDismiss(null);back();UI().closeModal()};box.querySelector('#biR').onclick=()=>K.reset();
+  box.querySelector('#mOk').onclick=()=>{UI().onDismiss(null);cancelAnimationFrame(raf);const n=clean(b);if(n)L.bif=n;else delete L.bif;UI().closeModal();if(JSON.stringify(n)!==JSON.stringify(clean(was)))C().pushHistory('Blend If');C().render();try{window.refreshLayersUI()}catch(e){}}}
+// the diagrams: the layer alone and what lies under it, small
+function pics(L){let a=null,z=null;try{const k=Math.min(1,500/Math.max(S().docW,S().docH)),t=(f)=>{const c=C().mkCanvas(Math.max(1,Math.round(S().docW*k)),Math.max(1,Math.round(S().docH*k))),g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);f(g);return c};if(!L.adj)a=t(g=>C().drawLayerInto(g,Object.assign({},L,{opacity:1,blend:'source-over',bif:undefined,visible:true,clip:false}),{op:1,vis:true}));z=below(L,t);if(L.adj)a=z}catch(e){console.warn(e)}return {a,b:z}}
+// everything under a layer, wherever it is in the folders
+function below(L,t){return t(g=>{const go=(arr)=>{for(const q of arr){if(q===L)return true;if(q.type==='group'&&C().findItem(L.id,q.children)){if(go(q.children))return true}else C().drawLayerInto(g,q,{op:1,vis:true})}return false};go(S().layers)})}
+const css=document.createElement('style');css.textContent=`.biC{display:flex;gap:4px;margin:2px 0 14px}.biC .btn{flex:1;position:relative;min-width:0;padding-left:4px;padding-right:4px}.biC .btn.on{border-color:var(--accent);color:var(--text);background:color-mix(in srgb,var(--accent) 18%,transparent)}.biC .dot:after{content:'';position:absolute;right:5px;top:5px;width:5px;height:5px;background:var(--accent)}
+.biR{padding:12px 0 2px;border-top:1px solid var(--line,#34343c)}.biN{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.biN b{font-weight:600}.biN span{color:var(--muted);font-variant-numeric:tabular-nums}
+.biB{position:relative;margin:0 8px 14px}.biB canvas{display:block;width:100%;height:46px;background:var(--bg2,#0e0e10)}.biG{display:block;height:10px}
+.biK{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 0 1px #000)}.biH{pointer-events:auto;position:absolute;top:56px;width:9px;height:14px;padding:0;border:0;background:var(--text,#eee);cursor:ew-resize;touch-action:none}.biH.h0{margin-left:-9px;clip-path:polygon(100% 0,100% 100%,0 100%,0 70%)}.biH.h1{clip-path:polygon(0 0,100% 70%,100% 100%,0 100%)}.biH.h2{margin-left:-9px;clip-path:polygon(100% 0,100% 100%,0 100%,0 70%)}.biH.h3{clip-path:polygon(0 0,100% 70%,100% 100%,0 100%)}.biH.h0,.biH.h1{background:#8a8f99}.biH.h2,.biH.h3{background:#fff}#modalBoxEl .biH:hover,#modalBoxEl .biH:focus{background:var(--accent,#3b82f6)!important;box-shadow:none;outline:0}
+.biS{display:flex;align-items:center;gap:10px;margin:0 0 4px}.biS span{min-width:64px;color:var(--muted)}.biS input{flex:1}.biS b{min-width:26px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}`;
+function boot(){if(!window.SupCore||!UI()||!UI().MENUS){setTimeout(boot,80);return}document.head.appendChild(css);const M=UI().MENUS.find(m=>m.label==='Layer');if(!M){setTimeout(boot,80);return}if(!M.items.some(i=>i&&i.label==='Blend If…')){const i=M.items.findIndex(x=>x&&x.label==='Layer Style');M.items.splice(i<0?M.items.length:i+1,0,{label:'Blend If…',fn:open});try{UI().buildMenus()}catch(e){}}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,60));else setTimeout(boot,60);
+window.SupBlendIf={on,under,sift,factors,rest,clean,open,controls,pics,below,toPSD,fromPSD,DEF};
+})();

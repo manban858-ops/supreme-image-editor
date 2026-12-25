@@ -1,0 +1,8 @@
+Ready-made models and most of the character moves in this folder were made by Kay Lousberg (KayKit, www.kaylousberg.com):
+Character Pack Adventurers, Character Pack Skeletons, City Builder Bits, Furniture Bits, Restaurant Bits, Medieval Hexagon Pack,
+Dungeon Remastered, Halloween Bits, Space Base Bits, Prototype Bits.
+
+License: Creative Commons Zero, CC0 (https://creativecommons.org/publicdomain/zero/1.0/).
+They are free to use in personal, educational and commercial projects. Credit is not required, but welcome.
+
+The files were converted into a compact form for this editor. Trees, plants, rocks and further moves were made for this editor.

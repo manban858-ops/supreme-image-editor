@@ -1,0 +1,109 @@
+/* Supreme — clean-up layer: calmer chrome, one-line tool options, quieter labels.
+   Loaded last so it settles the look without touching how anything works. */
+
+/* tool options: one tidy line that scrolls sideways instead of wrapping */
+#toolOptionsEl{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;gap:14px!important;min-height:40px!important;padding:0 14px!important;scrollbar-width:none;white-space:nowrap}
+#toolOptionsEl::-webkit-scrollbar{display:none}
+#toolOptionsEl>*{flex:none}
+#toolOptionsEl>b:first-child{font-weight:600;padding-right:14px;margin-right:2px;border-right:1px solid var(--line)}
+#toolOptionsEl label{display:inline-flex;align-items:center;gap:6px;color:var(--dim)}
+#toolOptionsEl input[type=number],#toolOptionsEl input[type=text]{width:54px}
+#toolOptionsEl select{max-width:150px}
+
+/* drag-to-change labels: no dotted underline, the cursor already says it */
+.scr{border-bottom:0!important}
+.scr:hover{color:var(--txt,#e8e8ec)}
+
+/* side panel */
+#sideHeadEl>span:first-child{visibility:hidden}
+#sideHeadEl{min-height:30px}
+.inspRow>label{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;color:var(--dim)!important}
+.inspRow{margin:5px 0!important}
+/* keyframe diamonds only when you're on that row (or it's already keyed) */
+.inspRow .dia{opacity:0;transition:opacity .12s}
+.inspRow:hover .dia,.inspRow .dia.set,.inspRow .dia:focus-visible{opacity:1}
+
+/* document tabs only when there's more than one document */
+#docTabsEl.single{display:none!important}
+
+/* softer separators and focus */
+#toolOptionsEl,#docTabsEl{border-bottom-color:var(--line)!important}
+:focus-visible{outline:2px solid var(--acc,#4f7cff);outline-offset:1px}
+
+/* edge fades tell you the options bar scrolls (wheel over it to slide) */
+#toolOptionsEl.ovfR{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+#toolOptionsEl.ovfL.ovfR{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 48px),transparent)}
+#toolOptionsEl.ovfL:not(.ovfR){-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px);mask-image:linear-gradient(90deg,transparent,#000 32px)}
+#toolOptionsEl select{max-width:128px}
+#toolOptionsEl input[type=number]{width:60px!important}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#toolOptionsEl .scr,#toolOptionsEl label{color:var(--dim)!important}
+#toolOptionsEl .scr:hover{color:var(--txt,#e8e8ec)!important}
+#sideHeadEl{min-height:26px!important;padding-top:2px!important}
+
+/* checkboxes and radio buttons: one consistent, themed look everywhere */
+input[type=checkbox],input[type=radio]{
+  -webkit-appearance:none;appearance:none;flex:none;margin:0;
+  width:16px;height:16px;border-radius:min(var(--rad,0px),4px);
+  border:1.5px solid color-mix(in srgb,var(--dim,#8a8a95) 70%,transparent);
+  background:color-mix(in srgb,var(--panel,#1c1c21) 70%,#000 30%);
+  display:inline-grid;place-content:center;vertical-align:middle;cursor:pointer;
+  transition:background-color .12s,border-color .12s,box-shadow .12s}
+input[type=radio]{border-radius:50%}
+input[type=checkbox]:hover,input[type=radio]:hover{border-color:var(--acc,#4f7cff)}
+input[type=checkbox]:checked,input[type=radio]:checked{background:var(--acc,#4f7cff);border-color:var(--acc,#4f7cff)}
+input[type=checkbox]::after{content:"";width:10px;height:10px;opacity:0;transform:scale(.6);transition:opacity .1s,transform .12s;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+input[type=checkbox]:checked::after{opacity:1;transform:none}
+input[type=checkbox]:indeterminate{background:var(--acc,#4f7cff);border-color:var(--acc,#4f7cff)}
+input[type=checkbox]:indeterminate::after{opacity:1;transform:none;background:#fff;height:2px;border-radius:min(var(--rad,0px),1px)}
+input[type=radio]::after{content:"";width:6px;height:6px;border-radius:50%;background:#fff;opacity:0;transform:scale(.4);transition:opacity .1s,transform .12s}
+input[type=radio]:checked::after{opacity:1;transform:none}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc,#4f7cff) 40%,transparent)}
+input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.4;cursor:default}
+/* the label next to a box lines up and is part of the click target */
+label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+
+/* menus that would be taller than the window get tighter rows (see seatMenu) */
+html body .drop.tight>button,html body .drop.tight>.subWrap>button,html body .sub.tight>button,html body .sub.tight>.subWrap>button{padding-top:2px!important;padding-bottom:2px!important}html body .drop.tight>hr,html body .sub.tight>hr{margin:2px 0!important}
+.drop,.sub{scrollbar-width:thin;overscroll-behavior:contain}
+
+/* live preview inside adjustment and filter dialogs */
+#modalBoxEl.pvWide{width:min(940px,94vw)!important;max-width:94vw!important}
+.mPvGrid{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;margin-bottom:6px}
+.mPv{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%}
+.mPv canvas{border-radius:min(var(--rad,0px),6px);box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:100%;background:#fff}
+.mPvB{font-size:12px;padding:4px 12px;-webkit-user-select:none;user-select:none;-webkit-user-select:none;touch-action:none}
+.mPvB.on{background:var(--acc,#4f7cff);border-color:transparent;color:#fff}
+.mPvCtl{flex:1 1 300px;min-width:260px}
+
+/* canvas size: which side stays put */
+.cAnc{display:grid;grid-template-columns:repeat(3,24px);grid-auto-rows:24px;gap:3px}
+.cAnc button{all:unset;box-sizing:border-box;border:1px solid var(--line2,#33333c);background:var(--panel2,#202026);border-radius:min(var(--rad,0px),3px);cursor:pointer;display:grid;place-items:center}
+.cAnc button::after{content:"";width:5px;height:5px;border-radius:min(var(--rad,0px),50%);background:var(--faint,#5e5e69)}
+.cAnc button:hover{border-color:var(--acc,#4f7cff)}
+.cAnc button.on{background:var(--acc,#4f7cff);border-color:transparent}.cAnc button.on::after{background:#fff;width:8px;height:8px;border-radius:min(var(--rad,0px),2px)}
+.cAnc button:focus-visible{outline:2px solid var(--acc,#4f7cff);outline-offset:1px}
+/* saved selections */
+.svL{display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow:auto;margin-bottom:10px}
+.svL .svI{display:flex!important;align-items:center;gap:10px;padding:5px 8px;border:1px solid var(--line,#26262d);border-radius:min(var(--rad,0px),4px)}
+.svL .svI:has(input:checked){border-color:var(--acc,#4f7cff);background:color-mix(in srgb,var(--acc,#4f7cff) 12%,transparent)}
+.svI img{width:54px;height:auto;max-height:54px;border:1px solid var(--line2,#33333c)}.svI span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svI .btn{padding:3px 10px;font-size:12px}
+/* color range: click on the left, result on the right */
+.crP{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:8px}.crP figure{margin:0;flex:0 1 auto;min-width:0}.crP canvas{display:block;max-width:100%;border:1px solid var(--line2,#33333c)}.crP figcaption{text-align:center;color:var(--dim,#8d8d98);font-size:11px;margin-top:3px}
+.pdPrev{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+/* the adjustment controls keep their own size inside dialogs */
+#modalBoxEl .adj input[type=number]{width:62px;min-width:0;height:25px;padding:0 5px;font-size:12px}
+#modalBoxEl .adj .adjV input[type=number]{width:62px}
+#modalBoxEl .adj select{padding:2px 6px;font-size:12px}
+/* the brush bar fits an ordinary screen */
+#toolOptionsEl>select#optPreset,#toolOptionsEl>select#optTip{width:112px;max-width:112px}#toolOptionsEl #optSym{max-width:118px}#toolOptionsEl input[type=number][data-n],#toolOptionsEl #optSmooth{width:52px!important}#toolOptionsEl input[type=number]{appearance:textfield;-moz-appearance:textfield}#toolOptionsEl input[type=number]::-webkit-inner-spin-button,#toolOptionsEl input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}#toolOptionsEl #optBrush{padding:5px 7px}#toolOptionsEl #optBrush .ic,#toolOptionsEl #optBrush svg{margin:0}
+#toolOptionsEl #optBrush.on{background:var(--sel);border-color:var(--acc)}
+/* the strip over a container's contents */
+#ctBarEl{display:flex;align-items:center;gap:8px;padding:6px 14px;background:color-mix(in srgb,var(--acc,#4f7cff) 18%,var(--panel,#19191d));border-bottom:1px solid var(--line,#26262d);font-size:12px;flex:none}
+#ctBarEl>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ctBarEl .btn{padding:4px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px}#ctBarEl .btn svg{width:14px;height:14px}
+/* the canvas area shrinks and grows with the window; the free space around the page is inside it */
+#viewPortEl{padding:0!important;display:block!important;min-height:0}
+#boardEl{box-sizing:border-box;display:flex;width:max-content;height:max-content;min-width:100%;min-height:100%}
+/* color labels sit behind the eye, like Photoshop */
+.layerItem .visBtn.tagged{background:var(--tag)!important;color:#fff!important}
