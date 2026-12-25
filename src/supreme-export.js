@@ -95,7 +95,7 @@ function layers(what){
   async function look(){
     const my=++run;ready=false;const r=pieces(o);list=r.list;left=r.left;const L=q('#xlL');L.textContent='';count();show();
     for(let i=0;i<list.length;i++){
-      if(my!==run||!alive())return;const u=list[i];let c;try{c=page(u);u.b=C().alphaBounds(c,0)}catch(e){console.warn(e);u.b=null}
+      if(my!==run||!alive())return;const u=list[i];let c;try{c=await whole(()=>page(u));if(my!==run||!alive())return;u.b=C().alphaBounds(c,0)}catch(e){console.warn(e);u.b=null}
       if(!u.b)continue;u.w=u.b.w;u.h=u.b.h;
       const el=document.createElement('label');el.className='xpI';el.setAttribute('role','listitem');el.innerHTML='<input type="checkbox" checked><canvas width="96" height="72"></canvas><div><b></b><span></span></div>';
       const t=el.querySelector('canvas'),g=t.getContext('2d'),k=Math.min(88/u.b.w,64/u.b.h,1);g.imageSmoothingQuality='high';g.drawImage(k<.5?C().hqScale(cut(c,u.b),u.b.w,u.b.h,Math.max(1,Math.round(u.b.w*k)),Math.max(1,Math.round(u.b.h*k))):cut(c,u.b),48-u.b.w*k/2,36-u.b.h*k/2,u.b.w*k,u.b.h*k);
@@ -119,13 +119,15 @@ function layers(what){
   };
   look();
 }
+/* filters of plugins can still be at work: a picture is only taken when they are done */
+const whole=async(draw)=>window.SupPlug?window.SupPlug.sure(draw):draw();
 /* Writes the chosen pieces; gives {blob,name,count} or null when it was stopped. */
 async function write(list,o,tick,stopped){
   const k=clamp(num(o.scale,100),1,800)/100,mime=o.fmt||'image/png',qual=clamp(num(o.q,90),1,100)/100,ext={'image/png':'png','image/webp':'webp','image/jpeg':'jpg'}[mime]||'png',W=S().docW,H=S().docH,doc=safe(docName());
   const real=(b)=>{if(b.type!==mime)throw new Error('This browser cannot write '+ext.toUpperCase()+' pictures — choose another format');return b};
   list=list.slice();named(list,Object.assign({names:'name',as:'files'},o));const place=(u,b)=>({name:u.name,x:b.x,y:b.y,width:b.w,height:b.h,opacity:u.L.opacity==null?1:u.L.opacity,blend:C().isGroup(u.L)?'normal':(u.L.blend&&u.L.blend!=='source-over'?u.L.blend:'normal')});
   if(o.as==='sheet'){
-    const its=[];for(let i=0;i<list.length;i++){if(tick)tick(i,list.length);await rest();if(stopped&&stopped())return null;const u=list[i],c=page(u),b=o.trim===false?{x:0,y:0,w:W,h:H}:u.b||C().alphaBounds(c,0);if(!b)continue;const s=scaled(cut(c,b),k);its.push({u,b,c:s,w:s.width,h:s.height})}
+    const its=[];for(let i=0;i<list.length;i++){if(tick)tick(i,list.length);await rest();if(stopped&&stopped())return null;const u=list[i],c=await whole(()=>page(u)),b=o.trim===false?{x:0,y:0,w:W,h:H}:u.b||C().alphaBounds(c,0);if(!b)continue;const s=scaled(cut(c,b),k);its.push({u,b,c:s,w:s.width,h:s.height})}
     if(!its.length)throw new Error('There is nothing to export here');const P=pack(its,2);if(P.W>16384||P.H>16384||P.W*P.H>2.6e8)throw new Error('The sheet would be too large ('+P.W+' × '+P.H+' px) — choose a smaller size');
     let s=C().mkCanvas(P.W,P.H);const g=s.getContext('2d'),F=Object.create(null);its.forEach((t,i)=>{const a=P.at[i];g.drawImage(t.c,a.x,a.y);
       F[t.u.file+'.png']={frame:{x:a.x,y:a.y,w:t.w,h:t.h},rotated:false,trimmed:t.b.w!==W||t.b.h!==H,spriteSourceSize:{x:Math.round(t.b.x*k),y:Math.round(t.b.y*k),w:t.w,h:t.h},sourceSize:{w:Math.round(W*k),h:Math.round(H*k)}}});
@@ -133,7 +135,7 @@ async function write(list,o,tick,stopped){
     return {blob:window.SupPhoto2.zip([{name:nm+'.'+ext,data:new Uint8Array(await img.arrayBuffer())},{name:nm+'.json',data:new TextEncoder().encode(js)}]),name:nm+'.zip',count:its.length,W:P.W,H:P.H,at:P.at,its:its.map(t=>[t.w,t.h])};
   }
   const files=[],info=[];for(let i=0;i<list.length;i++){
-    if(tick)tick(i,list.length);await rest();if(stopped&&stopped())return null;const u=list[i],c=page(u),b=o.trim===false?{x:0,y:0,w:W,h:H}:u.b||C().alphaBounds(c,0);if(!b)continue;
+    if(tick)tick(i,list.length);await rest();if(stopped&&stopped())return null;const u=list[i],c=await whole(()=>page(u)),b=o.trim===false?{x:0,y:0,w:W,h:H}:u.b||C().alphaBounds(c,0);if(!b)continue;
     let p=scaled(cut(c,b),k);if(mime==='image/jpeg')p=C().onMatte(p,'#ffffff');const f=(u.dir?u.dir+'/':'')+u.file+'.'+ext;files.push({name:f,data:new Uint8Array(await real(await blobOf(p,mime,qual)).arrayBuffer())});info.push(Object.assign({file:f},place(u,b)));
   }
   if(!files.length)throw new Error('There is nothing to export here');const n=files.length;if(o.list)files.push({name:'layers.json',data:new TextEncoder().encode(JSON.stringify({document:docName(),width:W,height:H,scale:k,layers:info},null,1))});
@@ -226,7 +228,7 @@ function pdfWindow(given){
       el.onkeydown=(e)=>{const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(!d||!(e.altKey||e.ctrlKey))return;e.preventDefault();e.stopPropagation();const i=list.indexOf(p),j=i+d;if(j<0||j>=list.length)return;list.splice(i,1);list.splice(j,0,p);order();el.focus()};
       el.onpointerdown=(e)=>{if(e.button||e.target.closest('label')||busy)return;e.preventDefault();el.focus();el.classList.add('drag');const mv=(v)=>{const h=document.elementFromPoint(v.clientX,v.clientY),t=h&&h.closest('.xpP');if(!t||t===el)return;const i=list.indexOf(p),j=list.findIndex(z=>z.el===t);if(j<0)return;const r=t.getBoundingClientRect();if(i<j?v.clientX<r.left+r.width*.4&&v.clientY<r.bottom:v.clientX>r.left+r.width*.6&&v.clientY>r.top)return;list.splice(i,1);list.splice(j,0,p);order()},up=()=>{el.classList.remove('drag');window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)};
     }
-    count();for(const p of list.slice()){if(my!==run||!alive())return;try{const c=p.draw();if(kind==='folders'&&!C().alphaBounds(c,0)){list.splice(list.indexOf(p),1);p.el.remove();continue}const k=Math.min(208/c.width,240/c.height,1);p.w=c.width;p.h=c.height;p.th=k<1?C().hqScale(c,c.width,c.height,Math.max(1,Math.round(c.width*k)),Math.max(1,Math.round(c.height*k))):c;paint(p)}catch(e){console.warn(e)}await rest()}
+    count();for(const p of list.slice()){if(my!==run||!alive())return;try{const c=await whole(p.draw);if(my!==run||!alive())return;if(kind==='folders'&&!C().alphaBounds(c,0)){list.splice(list.indexOf(p),1);p.el.remove();continue}const k=Math.min(208/c.width,240/c.height,1);p.w=c.width;p.h=c.height;p.th=k<1?C().hqScale(c,c.width,c.height,Math.max(1,Math.round(c.width*k)),Math.max(1,Math.round(c.height*k))):c;paint(p)}catch(e){console.warn(e)}await rest()}
     if(my===run&&alive())count();
   }
   const on=(id,k,f)=>{q(id).onchange=()=>{o[k]=f?f(q(id)):q(id).value;show();list.forEach(paint);count()}};
@@ -242,7 +244,7 @@ function pdfWindow(given){
   show();look();
 }
 function toPDF(list,o,tick,stopped){
-  return pdf(list.map(p=>{const a=layOn(p.w,p.h,p.dpi,o);a.make=async()=>{const c=p.draw(),cap=+o.res||0,ppi=c.width/(a.iw/72);return cap&&ppi>cap*1.02?scaled(c,cap/ppi):c};return a}),{title:o.title,author:o.author,rtl:o.rtl,exact:o.pics!=='jpg',alpha:o.pics==='alpha',q:o.pq},tick,stopped);
+  return pdf(list.map(p=>{const a=layOn(p.w,p.h,p.dpi,o);a.make=async()=>{const c=await whole(p.draw),cap=+o.res||0,ppi=c.width/(a.iw/72);return cap&&ppi>cap*1.02?scaled(c,cap/ppi):c};return a}),{title:o.title,author:o.author,rtl:o.rtl,exact:o.pics!=='jpg',alpha:o.pics==='alpha',q:o.pq},tick,stopped);
 }
 
 /* ---------------- look and menus ---------------- */

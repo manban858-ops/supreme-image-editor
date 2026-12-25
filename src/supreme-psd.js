@@ -183,7 +183,7 @@ async function save(){
   loader(true);
   try{
     const ag=await lib();
-    try{window.SupText&&window.SupText.finish()}catch(e){}const st=S();baked=0;
+    try{window.SupText&&window.SupText.finish()}catch(e){}const st=S();baked=0;if(window.SupPlug)await window.SupPlug.sure(()=>C().getFlatCanvas());
     const psd={width:st.docW,height:st.docH,canvas:C().getFlatCanvas(),children:st.layers.map(exportItem)};
     const buf=ag.writePsd(psd,{generateThumbnail:true});
     const blob=new Blob([buf],{type:'image/vnd.adobe.photoshop'});

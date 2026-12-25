@@ -12,7 +12,7 @@ const IC=[[/^(delete|clear) |\bwill be gone/i,'trash-2'],[/^merge/i,'merge'],[/^
  [/^expand/i,'expand'],[/^contract/i,'shrink'],[/^feather/i,'blend'],[/^smooth/i,'spline'],[/^border/i,'square-dashed'],[/^save selection/i,'save'],[/^load selection/i,'folder-open'],
  [/guide layout/i,'columns-2'],[/guide/i,'pencil-ruler'],[/grid/i,'grid-3x3'],[/toolbar/i,'wrench'],[/right-click/i,'mouse-pointer-click'],[/workspace/i,'layout-dashboard'],[/effects/i,'sparkles'],[/firework/i,'party-popper'],
  [/speed lines/i,'zap'],[/focus lines/i,'sun-dim'],[/screentone/i,'grip'],[/gradient/i,'blend'],[/illustrated/i,'book-open'],[/shortcut/i,'keyboard'],[/note/i,'sticky-note'],[/mask/i,'circle-half'],[/skipped/i,'triangle-alert'],
- [/^turn the/i,'arrow-left-right'],[/^opacity/i,'droplet'],[/^message/i,'message-square'],[/supreme image editor/i,'info'],[/^fill/i,'paint-bucket'],[/^stroke/i,'square'],[/^duplicate/i,'copy'],[/module/i,'puzzle'],[/action|name/i,'text-cursor-input']];
+ [/^turn the/i,'arrow-left-right'],[/^opacity/i,'droplet'],[/^message/i,'message-square'],[/supreme image editor/i,'info'],[/^fill/i,'paint-bucket'],[/^stroke/i,'square'],[/^duplicate/i,'copy'],[/plugin/i,'puzzle'],[/action|name/i,'text-cursor-input']];
 const GR={Blur:'droplets',Distort:'waves',Noise:'grip',Pixelate:'grid-3x3',Render:'cloud',Sharpen:'triangle',Stylize:'brush',Other:'circle-half',Effects:'sparkles'};
 function icon(t){
   try{const F=window.SupFilters&&window.SupFilters.FILTERS;if(F)for(const k in F)if(F[k].name===t)return GR[F[k].g]||'sparkles'}catch(e){}

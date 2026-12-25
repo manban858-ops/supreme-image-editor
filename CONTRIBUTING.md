@@ -23,6 +23,17 @@ A screenshot or the picture you were working on helps a lot. Please leave out pi
 
 The files are plain JavaScript without a framework. Each file puts one object on `window`, and `index.html` loads them one after the other. The table in the [README](README.md#how-the-code-is-laid-out) says what is where.
 
+### Add your plugin for everyone
+
+How plugins are written is explained in **[How to make a plugin](https://manban858-ops.github.io/supreme-image-editor/how-to-make-plugins.html)**. To get yours into **Plugins › Browse Plugins…**:
+
+1. Fill in `plugin({ name, version, author, about, icon })` at the top. The author is you.
+2. Put the file into `src/plugins`. Its name says what it does, in small letters: `photo-frames.js`.
+3. Run `python3 tools/plugin-catalog.py your-plugin`. It makes the small picture and writes the entry into `src/plugins/catalog.js`. It needs Playwright and Pillow; the first lines of the script say how to get them. If that is too much, leave it out and say so in the pull request.
+4. Open a pull request with a sentence about what it does, and a picture.
+
+If you change the text of the guide in `src/supreme-plugdocs.js`, run `python3 tools/how-to-page.py` afterwards, so that the page on the website gets the same text.
+
 ### Please keep to these rules
 
 - **Names that come from a file or from the person** (layers, documents, plugins) never go into HTML unescaped.

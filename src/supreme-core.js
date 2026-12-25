@@ -10,8 +10,8 @@ function toast(m,ms=2200,act){const t=$('#toastEl');t.textContent=m;if(!act)try{
   if(act){const b=document.createElement('button');b.type='button';b.textContent=act[0];b.onclick=(e)=>{e.stopPropagation();t.style.display='none';act[1]()};t.appendChild(b);ms=Math.max(ms,5200)}
   t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms)}
 function showLoader(v){$('#loaderEl').classList.toggle('show',!!v)}
-// while the wait circle covers the page, keys don't reach what is under it either (reloading and the browser's own keys do)
-window.addEventListener('keydown',(e)=>{const l=document.getElementById('loaderEl');if(!l||!l.classList.contains('show')||/^F\d+$/.test(e.key)||(e.ctrlKey||e.metaKey)&&/^[rwtl]$/i.test(e.key))return;e.preventDefault();e.stopImmediatePropagation()},true);
+// while the wait circle covers the page, or a plugin is at work, keys don't reach what is under it either (reloading and the browser's own keys do). Escape stops the plugin
+window.addEventListener('keydown',(e)=>{const l=document.getElementById('loaderEl'),p=document.querySelector('#modalBackEl.show')?null:document.getElementById('plugCover');if(p&&p.contains(e.target)&&/^(Enter| |Tab)$/.test(e.key))return;if(p&&e.key==='Escape')p.querySelector('button').click();if(!p&&(!l||!l.classList.contains('show'))||/^F\d+$/.test(e.key)||(e.ctrlKey||e.metaKey)&&/^[rwtl]$/i.test(e.key))return;e.preventDefault();e.stopImmediatePropagation()},true);
 function hexToRgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return {r:(n>>16)&255,g:(n>>8)&255,b:n&255}}
 function rgbToHex(r,g,b){return '#'+[r,g,b].map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('')}
 function rgbToHsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);const d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}const s=mx===0?0:d/mx;return {h,s,v:mx}}
@@ -427,8 +427,8 @@ function bakeItem(item,name){
 /* Text, vector and fill layers and smart containers redraw their pixels from live settings or contents. Once the pixels themselves are
    edited those no longer describe the picture, so the layer becomes an ordinary pixel layer (undo brings it back). */
 function toPixels(L,quiet){
-  if(!L||isGroup(L))return false;const kind=L.textSpec?'Text':L.vector?'Vector':L.fillSpec?'Fill':L.smart?'Container':null;if(!kind)return false;
-  L.textSpec=null;L.vector=null;L.fillSpec=null;L.smart=null;
+  if(!L||isGroup(L))return false;const kind=L.textSpec?'Text':L.vector?'Vector':L.fillSpec?'Fill':L.smart?'Container':L.plug?'Plugin':null;if(!kind)return false;
+  L.textSpec=null;L.vector=null;L.fillSpec=null;L.smart=null;if(L.plug)L.plug=undefined;
   if(!quiet)toast(kind+(kind==='Container'?'':' layer')+' turned into pixels — undo to get it back');
   return true;
 }
@@ -1179,6 +1179,7 @@ function frameXf(xf,back,known){
 }
 function camXf(c,M){const q=mapPt(M,+c.x||0,+c.y||0),flip=M[0]*M[3]-M[1]*M[2]<0;return Object.assign({},c,{x:q[0],y:q[1],r:flip?-(+c.r||0):(+c.r||0)+Math.atan2(M[1],M[0])*180/Math.PI})}
 function docXf(o){
+  try{if(window.SupUI&&window.SupUI.boxAside)window.SupUI.boxAside()}catch(e){console.warn(e)} // an open transform box remembers the layers as they were: finish it first
   const tk0=window.SupTracks&&window.SupTracks.tk()?window.SupTracks.before():null;
   const M=o.M,W=o.w,H=o.h,W0=S.docW,H0=S.docH,kind=o.kind,smooth=o.smooth!==false,kx=Math.hypot(M[0],M[1]),ky=Math.hypot(M[2],M[3]),k=Math.sqrt(kx*ky)||1,ang=Math.atan2(M[1],M[0]),deg=ang*180/Math.PI;
   const right=Math.abs(deg/90-Math.round(deg/90))<1e-6,frames=!!(S.anim&&S.anim.frames&&S.anim.frames.length)||!!(tk0&&Object.keys(window.SupTracks.tk().rows).length),lay={},live=[];
@@ -1374,7 +1375,8 @@ let webp=null;const canWebP=()=>webp==null?(webp=/^data:image\/webp/.test(mkCanv
 // a picture for the system's clipboard. Safari allows that only right away, with the picture to follow; and every browser wants a PNG
 function toClipboard(make){const p=Promise.resolve(make()).then(async(b)=>{if(!b)throw new Error('no picture');if(b.type==='image/png')return b;const m=await createImageBitmap(b),c=mkCanvas(m.width,m.height);c.getContext('2d').drawImage(m,0,0);return new Promise(r=>c.toBlob(r,'image/png'))});
   p.catch(()=>{});const put=(x)=>navigator.clipboard.write([new ClipboardItem({'image/png':x})]);try{return put(p)}catch(e){return e instanceof TypeError&&navigator.clipboard&&window.ClipboardItem?p.then(put):Promise.reject(e)}}
-function exportFlat(mime='image/png',q=0.92,matte){
+async function exportFlat(mime='image/png',q=0.92,matte){
+  if(window.SupPlug&&window.SupPlug.inUse())await window.SupPlug.sure(()=>getFlatCanvas()); // filters of plugins that are still at work
   let c=(window.SupCore&&window.SupCore.getFlatCanvas)?window.SupCore.getFlatCanvas():getFlatCanvas();if(mime==='image/jpeg')c=onMatte(c,matte);return new Promise(res=>c.toBlob(b=>res(b),mime,q));
 }
 

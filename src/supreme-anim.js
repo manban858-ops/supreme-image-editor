@@ -126,6 +126,8 @@ function renderStateTo(f,tc){
   }catch(e){return false}
   finally{restoreLive(live);applying--}
 }
+/* for saving: films and the filters of plugins may need a moment until a frame is complete */
+async function wholeFrame(i,tc){if(window.SupFilm)await window.SupFilm.readyAt(i);const P=window.SupPlug;if(P&&P.inUse())return P.sure(()=>renderFrameTo(i,tc));return renderFrameTo(i,tc)}
 function frameImage(i,w,h){ // cached render of frame i at w×h
   const A=anim(),f=A.frames[i];if(!f)return null;
   const k=frameKey(f,w,h);
@@ -749,7 +751,7 @@ async function exportGIF(){
     const gif=lib.GIFEncoder();
     const seq=sequence();let first=true;
     for(const i of seq){
-      if(window.SupFilm)await window.SupFilm.readyAt(i);renderFrameTo(i,tc);
+      await wholeFrame(i,tc);
       const d=g.getImageData(0,0,w,h).data;
       // 1-bit alpha: soft edges become solid, fully clear pixels become transparent
       let hasClear=false;for(let p=3;p<d.length;p+=4){if(d[p]<128){d[p]=0;hasClear=true}else d[p]=255}
@@ -814,7 +816,7 @@ async function exportSheet(){
   if(cols*w>16384||rows*h>16384){toast('Sprite sheet too large — lower the size');return}
   const tc=document.createElement('canvas');tc.width=cols*w;tc.height=rows*h;
   const g=tc.getContext('2d');
-  for(let i=0;i<A.frames.length;i++){if(window.SupFilm)await window.SupFilm.readyAt(i);const c=document.createElement('canvas');c.width=w;c.height=h;renderFrameTo(i,c);g.drawImage(c,(i%cols)*w,Math.floor(i/cols)*h)}
+  for(let i=0;i<A.frames.length;i++){const c=document.createElement('canvas');c.width=w;c.height=h;await wholeFrame(i,c);g.drawImage(c,(i%cols)*w,Math.floor(i/cols)*h)}
   tc.toBlob(b=>{if(b)save(b,baseName()+'-sheet.png');else toast('Export failed')},'image/png');
 }
 
@@ -952,7 +954,7 @@ function exportHTML(){
   setTimeout(async()=>{try{
     const sc=Math.min(expScale(),1600/Math.max(S().docW,S().docH));
     const w=Math.max(8,Math.round(S().docW*sc)),h=Math.max(8,Math.round(S().docH*sc));
-    const imgs=[];for(let i=0;i<A.frames.length;i++){const c=document.createElement('canvas');c.width=w;c.height=h;if(window.SupFilm)await window.SupFilm.readyAt(i);renderFrameTo(i,c);
+    const imgs=[];for(let i=0;i<A.frames.length;i++){const c=document.createElement('canvas');c.width=w;c.height=h;await wholeFrame(i,c);
       let u=c.toDataURL('image/webp',0.9);if(!/^data:image\/webp/.test(u))u=c.toDataURL('image/png');imgs.push(u)}
     const data={w,h,frames:imgs,delays:A.frames.map(f=>+f.delay||0.1),seq:sequence(),once:A.loop==='once',sound:A.sound?A.sound.url:null};
     const title=(S().docName||'Animation').replace(/[<>&"]/g,'');

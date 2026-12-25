@@ -20,8 +20,8 @@ function blendName(L){const v=blendVal(L);return v==='pass-through'?'Pass Throug
 function blendOptions(L){const v=L?blendVal(L):'normal';return (L&&isG(L)?`<option value="pass-through"${v==='pass-through'?' selected':''}>Pass Through</option><hr>`:'')+BLN.map(b=>b?`<option value="${b[0]}"${b[0]===v?' selected':''}>${b[1]}</option>`:'<hr>').join('')}
 function setBlend(L,v){if(!L||L.locked)return;if(isG(L))L.blend=v==='pass-through'?undefined:v;else L.blend=v==='normal'?'source-over':v}
 // what kind of thing a layer is, for its icon and for a double click
-function kind(L){if(isG(L))return 'group';if(L.adj)return 'adj';if(L.fillSpec)return 'fill';if(L.textSpec)return 'text';if(L.s3d)return '3d';if(L.sym)return 'symbol';if(L.smart)return 'smart';if(L.vector)return 'shape';if(L.frame)return 'frame';return 'pixels'}
-const BADGE={fill:'paint-bucket','3d':'box',symbol:'component',smart:'file-image',shape:'shapes',frame:'frame'};
+function kind(L){if(isG(L))return 'group';if(L.adj)return 'adj';if(L.fillSpec)return 'fill';if(L.textSpec)return 'text';if(L.s3d)return '3d';if(L.sym)return 'symbol';if(L.smart)return 'smart';if(L.vector)return 'shape';if(L.frame)return 'frame';if(L.plug)return 'plugin';return 'pixels'}
+const BADGE={fill:'paint-bucket','3d':'box',symbol:'component',smart:'file-image',shape:'shapes',frame:'frame',plugin:'puzzle'};
 
 /* ---------- small pictures ---------- */
 const cache=new WeakMap();
@@ -63,7 +63,7 @@ function row(L,depth){
   const th=d.querySelector('.lyTh');
   if(k==='group')th.innerHTML=ico(L.collapsed?'folder':'folder-open');else if(k==='adj')th.innerHTML=ico(window.SupAdjust.iconOf(L));else if(k==='text')th.innerHTML=ico('type');
   else{try{th.appendChild(layerThumb(L))}catch(e){}if(BADGE[k])th.insertAdjacentHTML('beforeend','<i class="lyBd">'+ico(BADGE[k])+'</i>')}
-  th.title={group:'Folder',adj:'Adjustment — double-click for its settings',fill:'Fill — double-click for its settings',text:'Text — double-click to edit',smart:'Smart object — double-click to edit its contents',symbol:'Symbol',shape:'Shape',frame:'Frame','3d':'3D — double-click to open in 3D Studio'}[k]||'Double-click for effects · Ctrl+click selects its pixels';
+  th.title={group:'Folder',adj:'Adjustment — double-click for its settings',fill:'Fill — double-click for its settings',text:'Text — double-click to edit',smart:'Smart object — double-click to edit its contents',symbol:'Symbol',shape:'Shape',frame:'Frame',plugin:'Made by a plugin — double-click to change it','3d':'3D — double-click to open in 3D Studio'}[k]||'Double-click for effects · Ctrl+click selects its pixels';
   if(L.mask)try{d.querySelector('.lyMk').appendChild(maskThumb(L))}catch(e){}
   return d;
 }
@@ -120,7 +120,7 @@ function pick(L,mask){const t=mask||(L.adj&&L.mask)?'mask':'layer';if(S().active
 function openIt(L){
   const k=kind(L);S().activeId=L.id;if(k!=='adj')S().paintingTarget='layer';window.refreshLayersUI();
   if(k==='adj'||k==='fill')return window.SupAdjust.open(L);if(k==='text')return UI().editTextLayer();if(k==='group'){L.collapsed=!L.collapsed;return window.refreshLayersUI()}
-  if(k==='3d')return window.Sup3D.open(null,L);if(k==='smart'&&L.smart.src)return UI().modalSmartEdit();return UI().modalLayerStyle();
+  if(k==='3d')return window.Sup3D.open(null,L);if(k==='smart'&&L.smart.src)return UI().modalSmartEdit();if(k==='plugin'&&window.SupPlug)return window.SupPlug.editLayer(L);return UI().modalLayerStyle();
 }
 const itemOf=(e)=>{const r=e.target.closest&&e.target.closest('.layerItem[data-id]');return r?C().findItem(r.dataset.id):null};
 function onClick(e){

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Written by tools/how-to-page.py from src/supreme-plugdocs.js. Please change the text there. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-acl1kpYUkESEzsNDiQpP4+zlhysBWfSnZyJb4UAcaB4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to make a plugin – Supreme Image Editor</title>
+<meta name="description" content="Teach the image editor something new with a few lines of JavaScript: filters, generators, commands, panels, tools and file formats. With 10 examples you can try right away.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#0f1014;--side:#14151a;--panel:#1b1c22;--well:#0b0c10;--line:#2a2c35;--line2:#3a3d49;--txt:#e9eaf0;--dim:#a3a7b5;--acc:#3d7bff;--acc2:#8cb0ff;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.65 Inter,system-ui,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--acc2);text-underline-offset:3px}svg{width:18px;height:18px;flex:none}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;align-items:center;gap:14px;height:60px;padding:0 24px;background:var(--side);border-bottom:1px solid var(--line)}.logo{display:flex;align-items:center;gap:11px;color:var(--txt);text-decoration:none;font-weight:800;letter-spacing:.14em;font-size:14px}.logo i{width:20px;height:20px;background:linear-gradient(135deg,#3d7bff 0 50%,#ff8a3d 50%)}.top span{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 15px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);font:600 14px/1 inherit;font-family:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}.btn:hover{border-color:#5a5e6e}.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.primary:hover{background:#5a8fff}.btn svg{width:15px;height:15px}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:28px 14px 28px 24px;font-size:14.5px}nav a{display:flex;align-items:center;gap:11px;padding:7px 10px;color:var(--dim);text-decoration:none;border-left:2px solid transparent;line-height:1.35}nav a svg{width:16px;height:16px}nav a:hover{color:var(--txt)}nav a.on{color:var(--txt);border-left-color:var(--acc);background:#3d7bff22}
+main{padding:34px 40px 80px;min-width:0;max-width:880px}h1{font-size:40px;line-height:1.12;letter-spacing:-.025em;margin:0 0 14px;font-weight:750}.sub{font-size:19px;line-height:1.55;color:var(--dim);margin:0 0 22px;max-width:62ch}.go{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+section{padding-top:52px}h2{font-size:27px;letter-spacing:-.015em;line-height:1.2;margin:0 0 14px;font-weight:700}h3{font-size:18px;margin:32px 0 10px;font-weight:650}p{margin:0 0 14px}.pdLead{font-size:17.5px}ul,ol{margin:0 0 16px;padding-left:22px}li{margin:6px 0}
+code{font:.87em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:var(--well);border:1px solid var(--line);padding:1px 6px;overflow-wrap:anywhere}pre{margin:0;padding:16px 18px;background:#0b0c10;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;tab-size:2;color:#d6d9e3}pre i{font-style:normal}pre .c{color:#7e8aa4}pre .s{color:#b7d98c}pre .k{color:#ff8fb3}pre .a{color:#7cc4ff}pre .f{color:#ffd479}pre .n{color:#ffb27a}pre .p{color:#c9b8ff}pre .g{color:#c4cad8}pre.pdS{border:1px solid var(--line);margin:0 0 16px}
+.pdC{margin:18px 0 24px;border:1px solid var(--line2)}.pdC figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px 10px 16px;background:var(--panel);border-bottom:1px solid var(--line2)}.pdC figcaption>b{font-weight:650}.pdC figcaption>span{flex:1;min-width:140px;color:var(--dim);font-size:14.5px}.pdC pre{max-height:560px}.pdC .btn{min-height:32px;padding:0 12px;font-size:13.5px}
+.pdSteps{list-style:none;counter-reset:s;padding:0}.pdSteps li{counter-increment:s;position:relative;padding:2px 0 8px 46px}.pdSteps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:650;font-size:14px}.pdNo{list-style:none;padding:0}.pdNo li{position:relative;padding-left:28px}.pdNo li::before{content:"\2713";position:absolute;left:4px;color:#4fc987;font-weight:700}
+.pdT{width:100%;border-collapse:collapse;margin:8px 0 20px;font-size:15px}.pdT th,.pdT td{text-align:left;vertical-align:top;padding:10px 12px;border-top:1px solid var(--line);line-height:1.55}.pdT tr:last-child>*{border-bottom:1px solid var(--line)}.pdT tbody th{font-weight:600;width:36%}.pdT tbody th:has(code){width:47%}.pdT thead th{color:var(--dim);font-weight:500;font-size:14px;border-top:0}.pdT th svg{width:16px;height:16px;vertical-align:-3px;margin-right:10px;color:var(--dim)}.pdDim{color:var(--dim)}
+footer{border-top:1px solid var(--line);margin-top:64px;padding-top:22px;color:var(--dim);font-size:14.5px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}nav{position:static;max-height:none;padding:16px 16px 0}nav div{display:flex;overflow:auto;gap:4px;padding-bottom:10px;border-bottom:1px solid var(--line)}nav a{flex:none;border-left:0;white-space:nowrap}main{padding:22px 18px 60px}h1{font-size:31px}.top{padding:0 16px}.pdT,.pdT tbody,.pdT tr,.pdT th,.pdT td{display:block;width:auto!important;border:0!important}.pdT thead,.pdT td:empty{display:none}.pdT tr{border-top:1px solid var(--line)!important;padding:9px 0}.pdT th,.pdT td{padding:2px 0}section{padding-top:40px}pre{font-size:13px}}
+@media(max-width:520px){.top .btn.gh{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="./"><i></i>SUPREME</a><span></span><a class="btn gh" href="https://github.com/manban858-ops/supreme-image-editor">GitHub</a><a class="btn primary" href="./">Open the editor</a></header>
+<div class="wrap">
+<nav aria-label="Chapters"><div>
+<a href="#start"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg><span>What a plugin is</span></a>
+<a href="#first"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/> <path d="m9 8 6 4-6 4Z"/></svg><span>Your first plugin in five steps</span></a>
+<a href="#controls"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="21" x2="14" y1="4" y2="4"/> <line x1="10" x2="3" y1="4" y2="4"/> <line x1="21" x2="12" y1="12" y2="12"/> <line x1="8" x2="3" y1="12" y2="12"/> <line x1="21" x2="16" y1="20" y2="20"/> <line x1="12" x2="3" y1="20" y2="20"/> <line x1="14" x2="14" y1="2" y2="6"/> <line x1="8" x2="8" y1="10" y2="14"/> <line x1="16" x2="16" y1="18" y2="22"/></svg><span>Sliders, colors and other controls</span></a>
+<a href="#filters"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/> <circle cx="9" cy="9" r="2"/> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span>Filters</span></a>
+<a href="#shaders"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>Fast filters for the graphics card</span></a>
+<a href="#generators"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/> <rect x="3" y="14" width="7" height="7" rx="1"/> <circle cx="17.5" cy="17.5" r="3.5"/></svg><span>Generators</span></a>
+<a href="#commands"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Commands</span></a>
+<a href="#panels"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="7" height="9" x="3" y="3" rx="1"/> <rect width="7" height="5" x="14" y="3" rx="1"/> <rect width="7" height="9" x="14" y="12" rx="1"/> <rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Panels</span></a>
+<a href="#tools"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/></svg><span>Tools to draw with</span></a>
+<a href="#formats"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><span>File formats</span></a>
+<a href="#mistakes"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/> <path d="M12 9v4"/> <path d="M12 17h.01"/></svg><span>When it doesn’t work</span></a>
+<a href="#share"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/> <circle cx="6" cy="12" r="3"/> <circle cx="18" cy="19" r="3"/> <line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/> <line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg><span>Share your plugin</span></a>
+<a href="#safety"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/> <path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Are plugins safe?</span></a>
+<a href="#reference"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7v14"/> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span>Everything at a glance</span></a>
+</div></nav>
+<main>
+<h1>How to make a plugin</h1>
+<p class="sub">Teach the editor something new with a few lines of JavaScript. Every example on this page can be tried right away, there is nothing to install.</p>
+<p class="go"><a class="btn primary" href="./#try=first"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg>Try the first one</a><a class="btn" href="./#make-a-plugin"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/> <path d="m18 15 4-4"/> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/></svg>Open the Plugin Maker</a><a class="btn" href="./#plugins"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg>Ready-made plugins</a></p>
+<section id="start">
+<h2>What a plugin is</h2>
+<p class="pdLead">A plugin teaches the editor something new. It is one small text file written in JavaScript, and everything you need to make one is already here.</p>
+<p>You don’t have to install anything. Open <b>Plugins › Make a Plugin…</b>, change an example, and watch the picture change with it.</p>
+<h3>Six things a plugin can add</h3>
+<table class="pdT"><tbody><tr><th scope="row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="21" x2="14" y1="4" y2="4"/> <line x1="10" x2="3" y1="4" y2="4"/> <line x1="21" x2="12" y1="12" y2="12"/> <line x1="8" x2="3" y1="12" y2="12"/> <line x1="21" x2="16" y1="20" y2="20"/> <line x1="12" x2="3" y1="20" y2="20"/> <line x1="14" x2="14" y1="2" y2="6"/> <line x1="8" x2="8" y1="10" y2="14"/> <line x1="16" x2="16" y1="18" y2="22"/></svg>Filter</th><td>Changes a picture</td><td class="pdDim">Warmer colors, a wet window, glitch art</td></tr><tr><th scope="row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/> <rect x="3" y="14" width="7" height="7" rx="1"/> <circle cx="17.5" cy="17.5" r="3.5"/></svg>Generator</th><td>Draws something new on its own layer, which can be changed later</td><td class="pdDim">A QR code, a chart, a calendar</td></tr><tr><th scope="row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg>Command</th><td>Does a job from start to finish</td><td class="pdDim">Save all layers, cut a photo into a grid</td></tr><tr><th scope="row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="7" height="9" x="3" y="3" rx="1"/> <rect width="7" height="5" x="14" y="3" rx="1"/> <rect width="7" height="9" x="14" y="12" rx="1"/> <rect width="7" height="5" x="3" y="16" rx="1"/></svg>Panel</th><td>A small window that stays open while you work</td><td class="pdDim">A contrast checker, a color wheel</td></tr><tr><th scope="row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/></svg>Tool</th><td>Something to draw with</td><td class="pdDim">A dotted pen, a confetti brush</td></tr><tr><th scope="row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>File format</th><td>Opens or saves another kind of file</td><td class="pdDim">TGA for games, letters in a text file</td></tr></tbody></table>
+<p>One file can add as many of these as you like.</p>
+<h3>Do I have to know how to program?</h3>
+<p>A little JavaScript helps, but you can get far by changing numbers and names in the examples. If a word is new to you, look for it in the last chapter, <a href="#reference">Everything at a glance</a>.</p>
+</section>
+<section id="first">
+<h2>Your first plugin in five steps</h2>
+<ol class="pdSteps">
+<li><b>Open the Plugin Maker.</b> It is in the menu under <b>Plugins › Make a Plugin…</b> The code is on the left, the result on the right.</li>
+<li><b>Take this example.</b> Press <b>Try it</b> below it.</li>
+<li><b>Move the slider</b> on the right. The picture gets warmer. If a page with a picture is open, you see your own picture there.</li>
+<li><b>Change something in the code.</b> Swap the <code>+=</code> and the <code>-=</code>, and the picture gets colder. The preview follows while you type.</li>
+<li><b>Press Add to my plugins.</b> From now on it is in the menu under <b>Plugins</b>, today and tomorrow.</li></ol>
+<figure class="pdC"><figcaption><b>Your first filter</b><span>Makes a picture warmer. The shortest useful plugin</span><button type="button" class="btn" data-copy="first"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=first"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({
+  <i class="p">name</i>: <i class="s">&#39;Warmer&#39;</i>,
+  <i class="p">version</i>: <i class="s">&#39;1.0&#39;</i>,
+  <i class="p">author</i>: <i class="s">&#39;Your name&#39;</i>,
+  <i class="p">about</i>: <i class="s">&#39;Makes a picture warmer.&#39;</i>
+});
+
+<i class="a">filter</i>({
+  <i class="p">name</i>: <i class="s">&#39;Warmer&#39;</i>,
+  <i class="p">controls</i>: {
+    <i class="p">amount</i>: { <i class="p">label</i>: <i class="s">&#39;Amount&#39;</i>, <i class="p">min</i>: <i class="n">0</i>, <i class="p">max</i>: <i class="n">100</i>, <i class="p">start</i>: <i class="n">40</i> }
+  },
+  <i class="f">run</i>(<i class="a">image</i>, set) {
+    <i class="k">const</i> d = <i class="a">image</i>.data;              <i class="c">// red, green, blue, alpha, red, green, …</i>
+    <i class="k">for</i> (<i class="k">let</i> i = <i class="n">0</i>; i &lt; d.length; i += <i class="n">4</i>) {
+      d[i]     += set.amount;          <i class="c">// more red</i>
+      d[i + <i class="n">2</i>] -= set.amount;          <i class="c">// less blue</i>
+    }
+  }
+});
+</pre></figure>
+<h3>What the lines mean</h3>
+<table class="pdT"><tbody><tr><th scope="row"><code>plugin({ … })</code></th><td>Says what the plugin is called, who made it and what it does. This is shown in the list of plugins.</td></tr><tr><th scope="row"><code>filter({ … })</code></th><td>Adds a filter. It gets its own window with a preview, and its own entry in the menu.</td></tr><tr><th scope="row"><code>controls</code></th><td>What people can set. Every line becomes a slider, a color or a list.</td></tr><tr><th scope="row"><code>run(image, set)</code></th><td>Does the work. <code>image</code> is the picture, <code>set</code> holds the settings: <code>set.amount</code> is where the slider stands.</td></tr><tr><th scope="row"><code>image.data</code></th><td>A very long list of numbers from 0 to 255. Four of them belong to one pixel: red, green, blue, and how solid it is.</td></tr></tbody></table>
+<p>You don’t have to stop at 0 or 255: larger and smaller numbers are cut off by themselves.</p>
+</section>
+<section id="controls">
+<h2>Sliders, colors and other controls</h2>
+<p class="pdLead">You say what can be set, the editor draws the window. All controls look and work like the rest of the program.</p>
+<table class="pdT"><thead><tr><th scope="col">Control</th><th scope="col">What you write</th><th scope="col">What you get from it</th></tr></thead><tbody><tr><th scope="row">Slider</th><td><code>size: { label: 'Size', min: 1, max: 100, start: 20 }</code></td><td>a number</td></tr><tr><th scope="row">Color</th><td><code>tint: { label: 'Color', color: '#ff8800' }</code></td><td>text like '#ff8800'</td></tr><tr><th scope="row">List</th><td><code>look: { label: 'Look', options: ['Soft', 'Hard'] }</code></td><td>the chosen text</td></tr><tr><th scope="row">List with other names</th><td><code>look: { label: 'Look', options: [['a', 'Soft'], ['b', 'Hard']] }</code></td><td>'a' or 'b'</td></tr><tr><th scope="row">Checkbox</th><td><code>mirror: { label: 'Mirror it', on: false }</code></td><td>true or false</td></tr><tr><th scope="row">Text</th><td><code>title: { label: 'Title', text: 'Hello', lines: 3 }</code></td><td>the text</td></tr><tr><th scope="row">File</th><td><code>data: { label: 'File', file: '.csv' }</code></td><td>null, or { name, bytes }</td></tr><tr><th scope="row">Heading</th><td><code>more: { heading: 'More' }</code></td><td></td></tr><tr><th scope="row">Explanation</th><td><code>hint: { note: 'Good to know …' }</code></td><td></td></tr><tr><th scope="row">Button</th><td><code>go: { label: 'Go', icon: 'play', run(app, set) { … } }</code></td><td>only in panels</td></tr></tbody></table>
+<h3>Good to know</h3>
+<ul><li><code>step: 0.1</code> makes a slider finer, <code>tip: '…'</code> shows a hint.</li>
+<li><code>when: { look: 'b' }</code> shows a control only when another one has this value.</li>
+<li><code>px: true</code> belongs to every slider that is measured in pixels. The preview works on a smaller picture, and the editor then makes the value smaller as well.</li></ul>
+<figure class="pdC"><figcaption><b>Every kind of control</b><span>Sliders, colors, lists, checkboxes and text, all in one filter</span><button type="button" class="btn" data-copy="controls"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=controls"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({ <i class="p">name</i>: <i class="s">&#39;All Controls&#39;</i>, <i class="p">about</i>: <i class="s">&#39;Shows every kind of control.&#39;</i> });
+
+<i class="a">filter</i>({
+  <i class="p">name</i>: <i class="s">&#39;All Controls&#39;</i>,
+  <i class="p">controls</i>: {
+    <i class="p">size</i>:    { <i class="p">label</i>: <i class="s">&#39;Size&#39;</i>, <i class="p">min</i>: <i class="n">4</i>, <i class="p">max</i>: <i class="n">200</i>, <i class="p">start</i>: <i class="n">60</i>, <i class="p">px</i>: <i class="k">true</i>, <i class="p">tip</i>: <i class="s">&#39;px: true, because it is measured in pixels&#39;</i> },
+    <i class="p">see</i>:     { <i class="p">label</i>: <i class="s">&#39;Strength&#39;</i>, <i class="p">min</i>: <i class="n">0</i>, <i class="p">max</i>: <i class="n">1</i>, <i class="p">start</i>: <i class="n">0.7</i>, <i class="p">step</i>: <i class="n">0.05</i> },
+    <i class="p">tint</i>:    { <i class="p">label</i>: <i class="s">&#39;Color&#39;</i>, <i class="p">color</i>: <i class="s">&#39;#ffcc00&#39;</i> },
+    <i class="p">more</i>:    { <i class="p">heading</i>: <i class="s">&#39;Shape&#39;</i> },
+    <i class="p">shape</i>:   { <i class="p">label</i>: <i class="s">&#39;Shape&#39;</i>, <i class="p">options</i>: [[<i class="s">&#39;round&#39;</i>, <i class="s">&#39;Round&#39;</i>], [<i class="s">&#39;square&#39;</i>, <i class="s">&#39;Square&#39;</i>]], <i class="p">start</i>: <i class="s">&#39;round&#39;</i> },
+    <i class="p">corner</i>:  { <i class="p">label</i>: <i class="s">&#39;Round corners&#39;</i>, <i class="p">on</i>: <i class="k">true</i>, <i class="p">when</i>: { <i class="p">shape</i>: <i class="s">&#39;square&#39;</i> } },
+    <i class="p">words</i>:   { <i class="p">label</i>: <i class="s">&#39;Text&#39;</i>, <i class="p">text</i>: <i class="s">&#39;Hello&#39;</i>, <i class="p">lines</i>: <i class="n">2</i> },
+    <i class="p">hint</i>:    { <i class="p">note</i>: <i class="s">&#39;“Round corners” only shows up when Square is chosen. That is what “when” does.&#39;</i> }
+  },
+  <i class="f">run</i>(<i class="a">image</i>, set) {
+    <i class="k">const</i> c = <i class="a">image</i>.<i class="f">canvas</i>(), g = c.<i class="f">getContext</i>(<i class="s">&#39;2d&#39;</i>);
+    g.globalAlpha = set.see;
+    g.fillStyle = set.tint;
+    <i class="k">for</i> (<i class="k">let</i> y = set.size; y &lt; <i class="a">image</i>.height; y += set.size * <i class="n">2</i>) {
+      <i class="k">for</i> (<i class="k">let</i> x = set.size; x &lt; <i class="a">image</i>.width; x += set.size * <i class="n">2</i>) {
+        g.<i class="f">beginPath</i>();
+        <i class="k">if</i> (set.shape === <i class="s">&#39;round&#39;</i>) g.<i class="f">arc</i>(x, y, set.size / <i class="n">2</i>, <i class="n">0</i>, <i class="a">Math</i>.PI * <i class="n">2</i>);
+        <i class="k">else</i> g.<i class="f">roundRect</i>(x - set.size / <i class="n">2</i>, y - set.size / <i class="n">2</i>, set.size, set.size, set.corner ? set.size / <i class="n">5</i> : <i class="n">0</i>);
+        g.<i class="f">fill</i>();
+      }
+    }
+    g.globalAlpha = <i class="n">1</i>;
+    g.fillStyle = <i class="s">&#39;#ffffff&#39;</i>;
+    g.font = <i class="s">`bold ${set.size}px sans-serif`</i>;
+    set.words.<i class="f">split</i>(<i class="s">&#39;\n&#39;</i>).<i class="f">forEach</i>((line, i) =&gt; g.<i class="f">fillText</i>(line, set.size / <i class="n">2</i>, set.size * (<i class="n">1.2</i> + i * <i class="n">1.1</i>)));
+    <i class="k">return</i> c;                                      <i class="c">// a canvas is fine as an answer, too</i>
+  }
+});
+</pre></figure>
+</section>
+<section id="filters">
+<h2>Filters</h2>
+<p class="pdLead">A filter gets a picture and gives one back. People can put it on a layer and change the settings again later.</p>
+<h3>Three ways to work on the picture</h3>
+<p><b>1. The list of numbers</b> is the fastest. Use it for everything that looks at one pixel at a time.</p>
+<pre class="pdS"><i class="k">for</i> (<i class="k">let</i> i = <i class="n">0</i>; i &lt; <i class="a">image</i>.data.length; i += <i class="n">4</i>) {
+  <i class="a">image</i>.data[i] = <i class="n">255</i> - <i class="a">image</i>.data[i];      <i class="c">// turns the red around</i>
+}</pre>
+<p><b>2. Pixel by pixel with <code>each</code></b> is easier to read:</p>
+<pre class="pdS"><i class="a">image</i>.<i class="f">each</i>((r, g, b, a, x, y) =&gt; [b, g, r]);        <i class="c">// swaps red and blue</i></pre>
+<p><b>3. A canvas</b> is best for drawing, turning and mixing. You can do everything with it that a <a href="https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D" target="_blank" rel="noopener noreferrer">canvas in the browser</a> can do.</p>
+<pre class="pdS"><i class="k">const</i> c = <i class="a">image</i>.<i class="f">canvas</i>(), g = c.<i class="f">getContext</i>(<i class="s">&#39;2d&#39;</i>);
+g.<i class="f">fillText</i>(<i class="s">&#39;Hello&#39;</i>, <i class="n">20</i>, <i class="n">40</i>);
+<i class="k">return</i> c;</pre>
+<figure class="pdC"><figcaption><b>A filter that looks at colors</b><span>Everything turns gray except one color</span><button type="button" class="btn" data-copy="splash"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=splash"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({
+  <i class="p">name</i>: <i class="s">&#39;Color Splash&#39;</i>,
+  <i class="p">version</i>: <i class="s">&#39;1.0&#39;</i>,
+  <i class="p">author</i>: <i class="s">&#39;Your name&#39;</i>,
+  <i class="p">about</i>: <i class="s">&#39;Everything turns gray, except one color.&#39;</i>
+});
+
+<i class="a">filter</i>({
+  <i class="p">name</i>: <i class="s">&#39;Color Splash&#39;</i>,
+  <i class="p">controls</i>: {
+    <i class="p">keep</i>:  { <i class="p">label</i>: <i class="s">&#39;Color that stays&#39;</i>, <i class="p">color</i>: <i class="s">&#39;#ff7a3c&#39;</i> },
+    <i class="p">width</i>: { <i class="p">label</i>: <i class="s">&#39;How exact&#39;</i>, <i class="p">min</i>: <i class="n">5</i>, <i class="p">max</i>: <i class="n">120</i>, <i class="p">start</i>: <i class="n">40</i>, <i class="p">tip</i>: <i class="s">&#39;Small: only this very color&#39;</i> },
+    <i class="p">soft</i>:  { <i class="p">label</i>: <i class="s">&#39;Soft edge&#39;</i>, <i class="p">min</i>: <i class="n">1</i>, <i class="p">max</i>: <i class="n">60</i>, <i class="p">start</i>: <i class="n">20</i> }
+  },
+  <i class="f">run</i>(<i class="a">image</i>, set) {
+    <i class="k">const</i> [wanted] = <i class="a">toHsl</i>(<i class="a">rgb</i>(set.keep));          <i class="c">// the place on the color wheel, 0 to 360</i>
+
+    <i class="a">image</i>.<i class="f">each</i>((r, g, b) =&gt; {
+      <i class="k">const</i> [hue, strength] = <i class="a">toHsl</i>(r, g, b);
+      <i class="k">const</i> gray = r * <i class="n">0.299</i> + g * <i class="n">0.587</i> + b * <i class="n">0.114</i>;
+
+      <i class="c">// how far is this color away on the wheel?</i>
+      <i class="k">let</i> far = <i class="a">Math</i>.<i class="f">abs</i>(hue - wanted);
+      <i class="k">if</i> (far &gt; <i class="n">180</i>) far = <i class="n">360</i> - far;
+
+      <i class="c">// 1: keep the color, 0: gray</i>
+      <i class="k">let</i> keep = <i class="a">clamp</i>((set.width + set.soft - far) / set.soft, <i class="n">0</i>, <i class="n">1</i>);
+      <i class="k">if</i> (strength &lt; <i class="n">12</i>) keep = <i class="n">0</i>;
+
+      <i class="k">return</i> [<i class="a">mix</i>(gray, r, keep), <i class="a">mix</i>(gray, g, keep), <i class="a">mix</i>(gray, b, keep)];
+    });
+  }
+});
+</pre></figure>
+<h3>Rules for filters</h3>
+<ul><li><b>The size stays the same.</b> The picture you give back has to be as large as the one you got.</li>
+<li><b>Chance has to be repeatable.</b> Use <code>const random = randomFrom(info.seed)</code> and then <code>random()</code> instead of <code>Math.random()</code>. Otherwise the picture looks different every time it is drawn.</li>
+<li><b>Tell how far you are</b> when it takes long: <code>info.progress(0.5)</code> moves the bar to the middle.</li>
+<li><code>info.preview</code> is true while somebody moves a slider. You may work a little less exactly then.</li></ul>
+</section>
+<section id="shaders">
+<h2>Fast filters for the graphics card</h2>
+<p class="pdLead">A shader is a tiny program that the graphics card runs for all pixels at the same time. That makes it so fast that the picture follows the slider at once.</p>
+<p>Write <code>shader</code> instead of <code>run</code>. The language is GLSL and looks a lot like JavaScript, but every variable says what it is: <code>float</code> is a number, <code>vec2</code> two numbers, <code>vec4</code> four. Numbers need a point: <code>2.0</code>, not <code>2</code>.</p>
+<p>Your part is one function: <b>which color does the pixel at this place get?</b></p>
+<pre class="pdS">vec4 <i class="f">color</i>(vec2 p) {
+  <i class="k">return</i> <i class="f">picture</i>(p);              <i class="c">// the picture as it is</i>
+}</pre>
+<table class="pdT"><tbody><tr><th scope="row"><code>picture(p)</code></th><td>The color of the picture at a place. Red, green, blue and alpha go from 0.0 to 1.0</td></tr><tr><th scope="row"><code>blurred(p, 20.0)</code></th><td>The same, softened over about 20 pixels</td></tr><tr><th scope="row"><code>size</code></th><td>Width and height: size.x and size.y</td></tr><tr><th scope="row"><code>set.name</code></th><td>The settings. A slider is a float, a color a vec3, a checkbox a bool. A list is an int that counts from 0</td></tr><tr><th scope="row"><code>seed</code></th><td>A number that stays the same for one filter</td></tr><tr><th scope="row"><code>noise(q)  fbm(q)  hash(q)</code></th><td>Soft noise, clouds, and pure chance, all from 0.0 to 1.0</td></tr><tr><th scope="row"><code>lum(c.rgb)</code></th><td>How light a color is</td></tr></tbody></table>
+<figure class="pdC"><figcaption><b>A filter for the graphics card</b><span>Under water, live while you drag</span><button type="button" class="btn" data-copy="shader"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=shader"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({
+  <i class="p">name</i>: <i class="s">&#39;Under Water&#39;</i>,
+  <i class="p">version</i>: <i class="s">&#39;1.0&#39;</i>,
+  <i class="p">author</i>: <i class="s">&#39;Your name&#39;</i>,
+  <i class="p">about</i>: <i class="s">&#39;The picture as if it lay under water. Runs on the graphics card.&#39;</i>
+});
+
+<i class="a">filter</i>({
+  <i class="p">name</i>: <i class="s">&#39;Under Water&#39;</i>,
+  <i class="p">controls</i>: {
+    <i class="p">wave</i>:  { <i class="p">label</i>: <i class="s">&#39;Height of the waves&#39;</i>, <i class="p">min</i>: <i class="n">0</i>, <i class="p">max</i>: <i class="n">80</i>, <i class="p">start</i>: <i class="n">14</i>, <i class="p">px</i>: <i class="k">true</i> },
+    <i class="p">wide</i>:  { <i class="p">label</i>: <i class="s">&#39;Width of the waves&#39;</i>, <i class="p">min</i>: <i class="n">10</i>, <i class="p">max</i>: <i class="n">400</i>, <i class="p">start</i>: <i class="n">120</i>, <i class="p">px</i>: <i class="k">true</i> },
+    <i class="p">tint</i>:  { <i class="p">label</i>: <i class="s">&#39;Color of the water&#39;</i>, <i class="p">color</i>: <i class="s">&#39;#1f8fb5&#39;</i> },
+    <i class="p">deep</i>:  { <i class="p">label</i>: <i class="s">&#39;How deep&#39;</i>, <i class="p">min</i>: <i class="n">0</i>, <i class="p">max</i>: <i class="n">1</i>, <i class="p">start</i>: <i class="n">0.35</i> },
+    <i class="p">light</i>: { <i class="p">label</i>: <i class="s">&#39;Light on the ground&#39;</i>, <i class="p">on</i>: <i class="k">true</i> }
+  },
+  <i class="p">shader</i>: <i class="g">`</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="c">// this runs once for every pixel. p is the place of the pixel</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="a">vec4</i><i class="g"> </i><i class="a">color</i><i class="g">(</i><i class="a">vec2</i><i class="g"> </i><i class="g">p</i><i class="g">)</i><i class="g"> </i><i class="g">{</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="a">vec2</i><i class="g"> </i><i class="g">q</i><i class="g"> </i><i class="g">=</i><i class="g"> </i><i class="g">p</i><i class="g"> </i><i class="g">/</i><i class="g"> </i><i class="g">set</i><i class="g">.</i><i class="g">wide</i><i class="g">;</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="a">vec2</i><i class="g"> </i><i class="g">move</i><i class="g"> </i><i class="g">=</i><i class="g"> </i><i class="a">vec2</i><i class="g">(</i><i class="g">noise</i><i class="g">(</i><i class="g">q</i><i class="g"> </i><i class="g">+</i><i class="g"> </i><i class="a">seed</i><i class="g">)</i><i class="g">,</i><i class="g"> </i><i class="g">noise</i><i class="g">(</i><i class="g">q</i><i class="g"> </i><i class="g">+</i><i class="g"> </i><i class="n">40.0</i><i class="g">)</i><i class="g">)</i><i class="g"> </i><i class="g">-</i><i class="g"> </i><i class="n">0.5</i><i class="g">;</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="a">vec4</i><i class="g"> </i><i class="g">c</i><i class="g"> </i><i class="g">=</i><i class="g"> </i><i class="a">picture</i><i class="g">(</i><i class="g">p</i><i class="g"> </i><i class="g">+</i><i class="g"> </i><i class="g">move</i><i class="g"> </i><i class="g">*</i><i class="g"> </i><i class="g">set</i><i class="g">.</i><i class="g">wave</i><i class="g"> </i><i class="g">*</i><i class="g"> </i><i class="n">2.0</i><i class="g">)</i><i class="g">;</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="c">// look a little to the side</i><i class="g">
+</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="k">if</i><i class="g"> </i><i class="g">(</i><i class="g">set</i><i class="g">.</i><i class="g">light</i><i class="g">)</i><i class="g"> </i><i class="g">{</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="a">float</i><i class="g"> </i><i class="g">n</i><i class="g"> </i><i class="g">=</i><i class="g"> </i><i class="a">abs</i><i class="g">(</i><i class="g">noise</i><i class="g">(</i><i class="g">q</i><i class="g"> </i><i class="g">*</i><i class="g"> </i><i class="n">1.7</i><i class="g"> </i><i class="g">+</i><i class="g"> </i><i class="g">move</i><i class="g"> </i><i class="g">*</i><i class="g"> </i><i class="n">2.0</i><i class="g">)</i><i class="g"> </i><i class="g">-</i><i class="g"> </i><i class="n">0.5</i><i class="g">)</i><i class="g">;</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g">c</i><i class="g">.</i><i class="g">rgb</i><i class="g"> </i><i class="g">+</i><i class="g">=</i><i class="g"> </i><i class="a">smoothstep</i><i class="g">(</i><i class="n">0.06</i><i class="g">,</i><i class="g"> </i><i class="n">0.0</i><i class="g">,</i><i class="g"> </i><i class="g">n</i><i class="g">)</i><i class="g"> </i><i class="g">*</i><i class="g"> </i><i class="n">0.35</i><i class="g">;</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g">}</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g">c</i><i class="g">.</i><i class="g">rgb</i><i class="g"> </i><i class="g">=</i><i class="g"> </i><i class="a">mix</i><i class="g">(</i><i class="g">c</i><i class="g">.</i><i class="g">rgb</i><i class="g">,</i><i class="g"> </i><i class="g">c</i><i class="g">.</i><i class="g">rgb</i><i class="g"> </i><i class="g">*</i><i class="g"> </i><i class="n">0.4</i><i class="g"> </i><i class="g">+</i><i class="g"> </i><i class="g">set</i><i class="g">.</i><i class="g">tint</i><i class="g"> </i><i class="g">*</i><i class="g"> </i><i class="n">0.6</i><i class="g">,</i><i class="g"> </i><i class="g">set</i><i class="g">.</i><i class="g">deep</i><i class="g"> </i><i class="g">*</i><i class="g"> </i><i class="g">(</i><i class="n">0.4</i><i class="g"> </i><i class="g">+</i><i class="g"> </i><i class="g">p</i><i class="g">.</i><i class="g">y</i><i class="g"> </i><i class="g">/</i><i class="g"> </i><i class="a">size</i><i class="g">.</i><i class="g">y</i><i class="g">)</i><i class="g">)</i><i class="g">;</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="k">return</i><i class="g"> </i><i class="g">c</i><i class="g">;</i><i class="g">
+</i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g"> </i><i class="g">}</i><i class="g">`</i>
+});
+</pre></figure>
+<p>A generator can be a shader, too. It just has no <code>picture()</code>. The ready-made plugin <b>Fractals</b> is made this way.</p>
+</section>
+<section id="generators">
+<h2>Generators</h2>
+<p class="pdLead">A generator draws something new on a layer of its own. The layer remembers how it was made: a double-click in the Layers panel opens the window again.</p>
+<figure class="pdC"><figcaption><b>A generator</b><span>Draws rays on a layer that can be changed later</span><button type="button" class="btn" data-copy="generator"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=generator"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({
+  <i class="p">name</i>: <i class="s">&#39;Sunburst&#39;</i>,
+  <i class="p">version</i>: <i class="s">&#39;1.0&#39;</i>,
+  <i class="p">author</i>: <i class="s">&#39;Your name&#39;</i>,
+  <i class="p">about</i>: <i class="s">&#39;Rays for posters and comics.&#39;</i>,
+  <i class="p">icon</i>: <i class="s">&#39;sun&#39;</i>
+});
+
+<i class="a">generator</i>({
+  <i class="p">name</i>: <i class="s">&#39;Sunburst&#39;</i>,
+  <i class="p">controls</i>: {
+    <i class="p">rays</i>:   { <i class="p">label</i>: <i class="s">&#39;Rays&#39;</i>, <i class="p">min</i>: <i class="n">4</i>, <i class="p">max</i>: <i class="n">90</i>, <i class="p">start</i>: <i class="n">24</i> },
+    <i class="p">x</i>:      { <i class="p">label</i>: <i class="s">&#39;Middle, sideways&#39;</i>, <i class="p">min</i>: <i class="n">0</i>, <i class="p">max</i>: <i class="n">100</i>, <i class="p">start</i>: <i class="n">50</i> },
+    <i class="p">y</i>:      { <i class="p">label</i>: <i class="s">&#39;Middle, up and down&#39;</i>, <i class="p">min</i>: <i class="n">0</i>, <i class="p">max</i>: <i class="n">100</i>, <i class="p">start</i>: <i class="n">60</i> },
+    <i class="p">twist</i>:  { <i class="p">label</i>: <i class="s">&#39;Twist&#39;</i>, <i class="p">min</i>: -<i class="n">100</i>, <i class="p">max</i>: <i class="n">100</i>, <i class="p">start</i>: <i class="n">0</i> },
+    <i class="p">one</i>:    { <i class="p">label</i>: <i class="s">&#39;Color 1&#39;</i>, <i class="p">color</i>: <i class="s">&#39;#ffd24a&#39;</i> },
+    <i class="p">two</i>:    { <i class="p">label</i>: <i class="s">&#39;Color 2&#39;</i>, <i class="p">color</i>: <i class="s">&#39;#ff7f3f&#39;</i> },
+    <i class="p">clear</i>:  { <i class="p">label</i>: <i class="s">&#39;Only the rays&#39;</i>, <i class="p">on</i>: <i class="k">false</i> }
+  },
+  <i class="f">draw</i>(g, set, <i class="a">info</i>) {
+    <i class="c">// g is the drawing context of a canvas, info.width and info.height are the size of the page</i>
+    <i class="k">const</i> x = <i class="a">info</i>.width * set.x / <i class="n">100</i>, y = <i class="a">info</i>.height * set.y / <i class="n">100</i>;
+    <i class="k">const</i> far = <i class="a">Math</i>.<i class="f">hypot</i>(<i class="a">info</i>.width, <i class="a">info</i>.height), step = <i class="a">Math</i>.PI / set.rays;
+
+    <i class="k">if</i> (!set.clear) {
+      g.fillStyle = set.one;
+      g.<i class="f">fillRect</i>(<i class="n">0</i>, <i class="n">0</i>, <i class="a">info</i>.width, <i class="a">info</i>.height);
+    }
+    g.fillStyle = set.two;
+    <i class="k">for</i> (<i class="k">let</i> i = <i class="n">0</i>; i &lt; set.rays; i++) {
+      <i class="k">const</i> a = i * step * <i class="n">2</i>, t = set.twist / <i class="n">100</i>;
+      g.<i class="f">beginPath</i>();
+      g.<i class="f">moveTo</i>(x, y);
+      g.<i class="f">quadraticCurveTo</i>(x + <i class="a">Math</i>.<i class="f">cos</i>(a + t) * far / <i class="n">2</i>, y + <i class="a">Math</i>.<i class="f">sin</i>(a + t) * far / <i class="n">2</i>, x + <i class="a">Math</i>.<i class="f">cos</i>(a) * far, y + <i class="a">Math</i>.<i class="f">sin</i>(a) * far);
+      g.<i class="f">lineTo</i>(x + <i class="a">Math</i>.<i class="f">cos</i>(a + step) * far, y + <i class="a">Math</i>.<i class="f">sin</i>(a + step) * far);
+      g.<i class="f">quadraticCurveTo</i>(x + <i class="a">Math</i>.<i class="f">cos</i>(a + step + t) * far / <i class="n">2</i>, y + <i class="a">Math</i>.<i class="f">sin</i>(a + step + t) * far / <i class="n">2</i>, x, y);
+      g.<i class="f">fill</i>();
+    }
+  }
+});
+</pre></figure>
+<ul><li>You draw with <code>g</code>, the drawing context of a <a href="https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D" target="_blank" rel="noopener noreferrer">canvas</a>. <code>info.width</code> and <code>info.height</code> say how much room there is.</li>
+<li><b>Measure everything from the size of the page,</b> for example <code>info.width / 20</code>. Then it looks the same on a small and on a large page.</li>
+<li>Without <code>size</code>, the drawing covers the whole page. With <code>size: { width: 600, height: 600 }</code> it is a thing you can move around, like a QR code. If somebody makes it larger later, it is drawn again and stays sharp.</li></ul>
+</section>
+<section id="commands">
+<h2>Commands</h2>
+<p class="pdLead">A command does a whole job: it can look at the page, add and change layers, ask questions and save files. Everything it does is one step in the history, so one Undo takes it all back.</p>
+<figure class="pdC"><figcaption><b>A command</b><span>Finds the main colors and puts them on a new layer</span><button type="button" class="btn" data-copy="command"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=command"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({
+  <i class="p">name</i>: <i class="s">&#39;Palette Strip&#39;</i>,
+  <i class="p">version</i>: <i class="s">&#39;1.0&#39;</i>,
+  <i class="p">author</i>: <i class="s">&#39;Your name&#39;</i>,
+  <i class="p">about</i>: <i class="s">&#39;Finds the main colors of the picture and puts them on a layer.&#39;</i>
+});
+
+<i class="a">command</i>({
+  <i class="p">name</i>: <i class="s">&#39;Palette Strip&#39;</i>,
+  <i class="p">controls</i>: {
+    <i class="p">count</i>: { <i class="p">label</i>: <i class="s">&#39;How many colors&#39;</i>, <i class="p">min</i>: <i class="n">2</i>, <i class="p">max</i>: <i class="n">12</i>, <i class="p">start</i>: <i class="n">6</i> }
+  },
+  <i class="k">async</i> <i class="f">run</i>(<i class="a">app</i>, set) {
+    <i class="c">// the whole page as a picture. A small copy is enough to look at the colors</i>
+    <i class="k">const</i> picture = <i class="k">await</i> <i class="a">app</i>.<i class="f">picture</i>();
+    <i class="k">const</i> small = picture.<i class="f">resize</i>(<i class="n">80</i>, <i class="n">80</i>);
+
+    <i class="c">// similar colors are counted together</i>
+    <i class="k">const</i> boxes = <i class="k">new</i> <i class="f">Map</i>();
+    small.<i class="f">each</i>((r, g, b) =&gt; {
+      <i class="k">const</i> key = [r, g, b].<i class="f">map</i>((v) =&gt; <i class="a">Math</i>.<i class="f">round</i>(v / <i class="n">40</i>)).<i class="f">join</i>();
+      <i class="k">const</i> box = boxes.<i class="f">get</i>(key) || { <i class="p">n</i>: <i class="n">0</i>, <i class="p">r</i>: <i class="n">0</i>, <i class="p">g</i>: <i class="n">0</i>, <i class="p">b</i>: <i class="n">0</i> };
+      box.n++; box.r += r; box.g += g; box.b += b;
+      boxes.<i class="f">set</i>(key, box);
+    });
+    <i class="k">const</i> best = [...boxes.<i class="f">values</i>()].<i class="f">sort</i>((a, b) =&gt; b.n - a.n).<i class="f">slice</i>(<i class="n">0</i>, set.count)
+      .<i class="f">map</i>((c) =&gt; <i class="a">hex</i>(c.r / c.n, c.g / c.n, c.b / c.n));
+    <i class="a">console</i>.<i class="f">log</i>(<i class="s">&#39;Colors:&#39;</i>, best);
+
+    <i class="c">// draw them side by side at the bottom of the page</i>
+    <i class="k">const</i> { width, height } = <i class="a">app</i>.page, high = <i class="a">Math</i>.<i class="f">round</i>(height / <i class="n">6</i>);
+    <i class="k">const</i> c = <i class="a">newCanvas</i>(width, high), g = c.<i class="f">getContext</i>(<i class="s">&#39;2d&#39;</i>);
+    best.<i class="f">forEach</i>((color, i) =&gt; {
+      g.fillStyle = color;
+      g.<i class="f">fillRect</i>(i * width / best.length, <i class="n">0</i>, width / best.length + <i class="n">1</i>, high);
+    });
+    <i class="k">await</i> <i class="a">app</i>.<i class="f">addLayer</i>(<i class="s">&#39;Palette&#39;</i>, c, { <i class="p">x</i>: <i class="n">0</i>, <i class="p">y</i>: height - high });
+    <i class="a">app</i>.<i class="f">say</i>(<i class="s">&#39;The first color is &#39;</i> + best[<i class="n">0</i>]);
+  }
+});
+</pre></figure>
+<h3>What is “await”?</h3>
+<p>The plugin asks the editor for something and has to wait until it is done. <code>await</code> means “wait for this”. Two rules: write <code>async run(app, set)</code>, and put <code>await</code> in front of everything that begins with <code>app.</code> and does something.</p>
+<h3>Questions, progress, files</h3>
+<figure class="pdC"><figcaption><b>A command that asks and saves files</b><span>Saves every layer as a picture, all in one ZIP file</span><button type="button" class="btn" data-copy="saveall"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=saveall"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({
+  <i class="p">name</i>: <i class="s">&#39;Save Layers&#39;</i>,
+  <i class="p">version</i>: <i class="s">&#39;1.0&#39;</i>,
+  <i class="p">author</i>: <i class="s">&#39;Your name&#39;</i>,
+  <i class="p">about</i>: <i class="s">&#39;Saves every visible layer as its own picture.&#39;</i>
+});
+
+<i class="a">command</i>({
+  <i class="p">name</i>: <i class="s">&#39;Save Layers&#39;</i>,
+  <i class="k">async</i> <i class="f">run</i>(<i class="a">app</i>) {
+    <i class="k">const</i> layers = <i class="a">app</i>.layers.<i class="f">filter</i>((l) =&gt; l.visible &amp;&amp; l.kind !== <i class="s">&#39;folder&#39;</i> &amp;&amp; l.kind !== <i class="s">&#39;adjustment&#39;</i>);
+
+    <i class="c">// ask() shows a small window and waits. Cancel gives back null</i>
+    <i class="k">const</i> set = <i class="k">await</i> <i class="a">app</i>.<i class="f">ask</i>({
+      <i class="p">title</i>: <i class="s">&#39;Save Layers&#39;</i>,
+      <i class="p">text</i>: <i class="s">&#39;Layers to save: &#39;</i> + layers.length,
+      <i class="p">ok</i>: <i class="s">&#39;Save&#39;</i>,
+      <i class="p">controls</i>: {
+        <i class="p">kind</i>:  { <i class="p">label</i>: <i class="s">&#39;Save as&#39;</i>, <i class="p">options</i>: [[<i class="s">&#39;png&#39;</i>, <i class="s">&#39;PNG&#39;</i>], [<i class="s">&#39;webp&#39;</i>, <i class="s">&#39;WebP&#39;</i>], [<i class="s">&#39;jpg&#39;</i>, <i class="s">&#39;JPEG&#39;</i>]] },
+        <i class="p">names</i>: { <i class="p">label</i>: <i class="s">&#39;Begin the names with&#39;</i>, <i class="p">text</i>: <i class="a">app</i>.store.<i class="f">get</i>(<i class="s">&#39;names&#39;</i>, <i class="s">&#39;&#39;</i>) }
+      }
+    });
+    <i class="k">if</i> (!set) <i class="k">return</i>;
+    <i class="k">await</i> <i class="a">app</i>.store.<i class="f">set</i>(<i class="s">&#39;names&#39;</i>, set.names);       <i class="c">// remembered for the next time</i>
+
+    <i class="k">const</i> files = [];
+    <i class="k">for</i> (<i class="k">const</i> layer <i class="k">of</i> layers) {
+      <i class="k">await</i> <i class="a">app</i>.<i class="f">progress</i>(files.length / layers.length, layer.name);
+      <i class="k">const</i> picture = <i class="k">await</i> <i class="a">app</i>.<i class="f">read</i>(layer, { <i class="p">look</i>: <i class="k">true</i> });
+      files.<i class="f">push</i>({ <i class="p">name</i>: set.names + layer.name + <i class="s">&#39;.&#39;</i> + set.kind, <i class="p">data</i>: <i class="k">await</i> <i class="a">encode</i>(picture, set.kind) });
+    }
+    <i class="k">await</i> <i class="a">app</i>.<i class="f">saveAll</i>(files, <i class="a">app</i>.page.name + <i class="s">&#39; layers&#39;</i>);
+    <i class="a">app</i>.<i class="f">say</i>(<i class="s">&#39;Pictures saved: &#39;</i> + files.length);
+  }
+});
+</pre></figure>
+<p>If your command stops with a mistake, everything it has changed is taken back by itself.</p>
+</section>
+<section id="panels">
+<h2>Panels</h2>
+<p class="pdLead">A panel is a small window that stays open beside your work. It can have controls, buttons, and a picture you draw yourself.</p>
+<figure class="pdC"><figcaption><b>A panel</b><span>A small window that stays open while you work</span><button type="button" class="btn" data-copy="panel"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=panel"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({
+  <i class="p">name</i>: <i class="s">&#39;Page Info&#39;</i>,
+  <i class="p">version</i>: <i class="s">&#39;1.0&#39;</i>,
+  <i class="p">author</i>: <i class="s">&#39;Your name&#39;</i>,
+  <i class="p">about</i>: <i class="s">&#39;Shows how large the page is, and how large it can be printed.&#39;</i>,
+  <i class="p">icon</i>: <i class="s">&#39;ruler&#39;</i>
+});
+
+<i class="a">panel</i>({
+  <i class="p">name</i>: <i class="s">&#39;Page Info&#39;</i>,
+  <i class="p">height</i>: <i class="n">120</i>,
+  <i class="p">controls</i>: {
+    <i class="p">dpi</i>: { <i class="p">label</i>: <i class="s">&#39;Print with&#39;</i>, <i class="p">options</i>: [[<i class="s">&#39;300&#39;</i>, <i class="s">&#39;300 dpi (sharp)&#39;</i>], [<i class="s">&#39;150&#39;</i>, <i class="s">&#39;150 dpi (poster)&#39;</i>], [<i class="s">&#39;72&#39;</i>, <i class="s">&#39;72 dpi (large banner)&#39;</i>]] },
+    <i class="p">cross</i>: {
+      <i class="p">label</i>: <i class="s">&#39;Mark the middle&#39;</i>, <i class="p">icon</i>: <i class="s">&#39;crosshair&#39;</i>,
+      <i class="k">async</i> <i class="f">run</i>(<i class="a">app</i>) {                               <i class="c">// a control with run() is a button</i>
+        <i class="k">const</i> { width, height } = <i class="a">app</i>.page;
+        <i class="k">const</i> c = <i class="a">newCanvas</i>(width, height), g = c.<i class="f">getContext</i>(<i class="s">&#39;2d&#39;</i>);
+        g.strokeStyle = <i class="a">app</i>.colors.fore;
+        g.lineWidth = <i class="a">Math</i>.<i class="f">max</i>(<i class="n">1</i>, width / <i class="n">500</i>);
+        g.<i class="f">beginPath</i>();
+        g.<i class="f">moveTo</i>(width / <i class="n">2</i>, <i class="n">0</i>); g.<i class="f">lineTo</i>(width / <i class="n">2</i>, height);
+        g.<i class="f">moveTo</i>(<i class="n">0</i>, height / <i class="n">2</i>); g.<i class="f">lineTo</i>(width, height / <i class="n">2</i>);
+        g.<i class="f">stroke</i>();
+        <i class="k">await</i> <i class="a">app</i>.<i class="f">addLayer</i>(<i class="s">&#39;Middle&#39;</i>, c);
+      }
+    }
+  },
+  <i class="c">// drawn when the panel opens, when a control is changed and when the page or the colors change</i>
+  <i class="f">draw</i>(g, set, <i class="a">info</i>) {
+    <i class="k">const</i> { width, height } = <i class="a">info</i>.page, inch = (n) =&gt; (n / +set.dpi).<i class="f">toFixed</i>(<i class="n">1</i>);
+    <i class="k">const</i> lines = [
+      [<i class="s">&#39;Size&#39;</i>, <i class="s">`${width} × ${height}`</i>],
+      [<i class="s">&#39;Megapixels&#39;</i>, (width * height / <i class="n">1e6</i>).<i class="f">toFixed</i>(<i class="n">1</i>)],
+      [<i class="s">&#39;Printed&#39;</i>, <i class="s">`${inch(width)} × ${inch(height)} inches`</i>],
+      [<i class="s">&#39;In cm&#39;</i>, <i class="s">`${(width / +set.dpi * 2.54).toFixed(1)} × ${(height / +set.dpi * 2.54).toFixed(1)}`</i>]
+    ];
+    g.font = <i class="s">&#39;13px sans-serif&#39;</i>;
+    lines.<i class="f">forEach</i>(([name, value], i) =&gt; {
+      <i class="k">const</i> y = <i class="n">26</i> + i * <i class="n">24</i>;
+      g.textAlign = <i class="s">&#39;left&#39;</i>;  g.fillStyle = <i class="s">&#39;#9a9ca6&#39;</i>; g.<i class="f">fillText</i>(name, <i class="n">12</i>, y);
+      g.textAlign = <i class="s">&#39;right&#39;</i>; g.fillStyle = <i class="s">&#39;#ffffff&#39;</i>; g.<i class="f">fillText</i>(value, <i class="a">info</i>.width - <i class="n">12</i>, y);
+    });
+  }
+});
+</pre></figure>
+<ul><li><code>draw(g, set, info)</code> paints the picture. It is called again when a control, the page or the chosen colors change. The colors are in <code>info.fore</code> and <code>info.back</code>.</li>
+<li><code>click(at, app, set)</code> is called when somebody clicks into the picture. <code>at.x</code> and <code>at.y</code> say where.</li>
+<li><code>change(app, set, name)</code> is called when a control was changed, if you want to do more than draw.</li></ul>
+</section>
+<section id="tools">
+<h2>Tools to draw with</h2>
+<p class="pdLead">Your tool gets a button in the toolbar. While somebody draws, the editor tells you where the pen goes, and you paint.</p>
+<figure class="pdC"><figcaption><b>A tool</b><span>A pen that draws a row of dots</span><button type="button" class="btn" data-copy="tool"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=tool"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({
+  <i class="p">name</i>: <i class="s">&#39;Dotted Pen&#39;</i>,
+  <i class="p">version</i>: <i class="s">&#39;1.0&#39;</i>,
+  <i class="p">author</i>: <i class="s">&#39;Your name&#39;</i>,
+  <i class="p">about</i>: <i class="s">&#39;Draws dots instead of a line.&#39;</i>
+});
+
+<i class="a">tool</i>({
+  <i class="p">name</i>: <i class="s">&#39;Dotted Pen&#39;</i>,
+  <i class="p">icon</i>: <i class="s">&#39;grip&#39;</i>,
+  <i class="p">controls</i>: {
+    <i class="p">gap</i>:  { <i class="p">label</i>: <i class="s">&#39;Distance&#39;</i>, <i class="p">min</i>: <i class="n">100</i>, <i class="p">max</i>: <i class="n">500</i>, <i class="p">start</i>: <i class="n">180</i> },
+    <i class="p">ring</i>: { <i class="p">label</i>: <i class="s">&#39;Only rings&#39;</i>, <i class="p">on</i>: <i class="k">false</i> }
+  },
+  <i class="f">start</i>(g, <i class="a">stroke</i>) {
+    <i class="a">stroke</i>.rest = <i class="n">0</i>;                               <i class="c">// your own notes go on “stroke”</i>
+  },
+  <i class="c">// called again and again while the pen moves</i>
+  <i class="f">draw</i>(g, <i class="k">from</i>, to, <i class="a">stroke</i>, set) {
+    <i class="k">const</i> step = <i class="a">stroke</i>.size * set.gap / <i class="n">100</i>;
+    <i class="k">const</i> length = <i class="a">Math</i>.<i class="f">hypot</i>(to.x - <i class="k">from</i>.x, to.y - <i class="k">from</i>.y);
+
+    <i class="a">stroke</i>.rest += length;
+    <i class="k">while</i> (<i class="a">stroke</i>.rest &gt;= step) {
+      <i class="a">stroke</i>.rest -= step;
+      <i class="k">const</i> t = length ? <i class="n">1</i> - <i class="a">stroke</i>.rest / length : <i class="n">1</i>;
+      g.<i class="f">beginPath</i>();
+      g.<i class="f">arc</i>(<i class="a">mix</i>(<i class="k">from</i>.x, to.x, t), <i class="a">mix</i>(<i class="k">from</i>.y, to.y, t), <i class="a">stroke</i>.size / <i class="n">2</i> * to.pressure, <i class="n">0</i>, <i class="a">Math</i>.PI * <i class="n">2</i>);
+      <i class="k">if</i> (set.ring) { g.lineWidth = <i class="a">stroke</i>.size / <i class="n">8</i>; g.<i class="f">stroke</i>(); } <i class="k">else</i> g.<i class="f">fill</i>();
+    }
+  }
+});
+</pre></figure>
+<table class="pdT"><tbody><tr><th scope="row"><code>from, to</code></th><td>One little piece of the line: where the pen was and where it is now. Both have x, y and pressure (1 with a mouse)</td></tr><tr><th scope="row"><code>stroke.size</code></th><td>The size of the brush</td></tr><tr><th scope="row"><code>stroke.color, stroke.back</code></th><td>The two chosen colors</td></tr><tr><th scope="row"><code>stroke.points</code></th><td>All the places so far</td></tr><tr><th scope="row"><code>stroke.random()</code></th><td>A number from 0 to 1 by chance</td></tr><tr><th scope="row"><code>start(g, stroke, set)</code></th><td>Is called once when the pen touches the page</td></tr><tr><th scope="row"><code>end(g, stroke, set)</code></th><td>Is called once when it is lifted</td></tr></tbody></table>
+<p>If you paint far away from the pen, say how far with <code>reach: 200</code>. Then the preview is large enough while the line is drawn.</p>
+</section>
+<section id="formats">
+<h2>File formats</h2>
+<p class="pdLead">With a format, the editor learns to open or save another kind of file.</p>
+<figure class="pdC"><figcaption><b>A file format</b><span>Saves the picture as letters in a text file</span><button type="button" class="btn" data-copy="format"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button><a class="btn primary" href="./#try=format"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>Try it</span></a></figcaption><pre><i class="a">plugin</i>({
+  <i class="p">name</i>: <i class="s">&#39;Letters Picture&#39;</i>,
+  <i class="p">version</i>: <i class="s">&#39;1.0&#39;</i>,
+  <i class="p">author</i>: <i class="s">&#39;Your name&#39;</i>,
+  <i class="p">about</i>: <i class="s">&#39;Saves the picture as letters in a text file.&#39;</i>
+});
+
+<i class="a">format</i>({
+  <i class="p">name</i>: <i class="s">&#39;Letters&#39;</i>,
+  <i class="p">ending</i>: <i class="s">&#39;txt&#39;</i>,
+  <i class="p">controls</i>: {
+    <i class="p">wide</i>: { <i class="p">label</i>: <i class="s">&#39;Letters per line&#39;</i>, <i class="p">min</i>: <i class="n">20</i>, <i class="p">max</i>: <i class="n">300</i>, <i class="p">start</i>: <i class="n">100</i> },
+    <i class="p">flip</i>: { <i class="p">label</i>: <i class="s">&#39;For a dark background&#39;</i>, <i class="p">on</i>: <i class="k">false</i> }
+  },
+  <i class="c">// write() gets the picture and gives back the content of the file: a text or a list of bytes.</i>
+  <i class="c">// read(bytes) would do the opposite: get the bytes, give back a Picture</i>
+  <i class="f">write</i>(<i class="a">image</i>, set) {
+    <i class="k">const</i> signs = set.flip ? <i class="s">&#39; .:-=+*#%@&#39;</i> : <i class="s">&#39;@%#*+=-:. &#39;</i>;
+    <i class="c">// letters are about twice as high as they are wide</i>
+    <i class="k">const</i> small = <i class="a">image</i>.<i class="f">resize</i>(set.wide, <i class="a">Math</i>.<i class="f">max</i>(<i class="n">1</i>, <i class="a">Math</i>.<i class="f">round</i>(set.wide * <i class="a">image</i>.height / <i class="a">image</i>.width / <i class="n">2</i>)));
+    <i class="k">const</i> lines = [];
+    <i class="k">for</i> (<i class="k">let</i> y = <i class="n">0</i>; y &lt; small.height; y++) {
+      <i class="k">let</i> line = <i class="s">&#39;&#39;</i>;
+      <i class="k">for</i> (<i class="k">let</i> x = <i class="n">0</i>; x &lt; small.width; x++) line += signs[<i class="a">Math</i>.<i class="f">round</i>(small.<i class="f">light</i>(x, y) / <i class="n">255</i> * (signs.length - <i class="n">1</i>))];
+      lines.<i class="f">push</i>(line);
+    }
+    <i class="k">return</i> lines.<i class="f">join</i>(<i class="s">&#39;\n&#39;</i>);
+  }
+});
+</pre></figure>
+<ul><li><code>write(image, set)</code> gives back a text or a list of bytes (<code>Uint8Array</code>). It shows up in the menu as <b>Save as …</b></li>
+<li><code>read(bytes, name)</code> gets the bytes of a file and gives back a <code>new Picture(width, height)</code> whose <code>data</code> you have filled. From then on, such files open like any other picture.</li></ul>
+<p>The ready-made plugin <b>Game Picture Formats</b> does both for TGA, QOI and PPM. You can look at its code: open it in <b>Plugins › Browse Plugins…</b> and press <b>See the code</b>.</p>
+</section>
+<section id="mistakes">
+<h2>When it doesn’t work</h2>
+<p class="pdLead">The Plugin Maker shows the line with the mistake in red and says what is wrong. Click on the message to jump there.</p>
+<p><code>console.log('x is', x)</code> writes into <b>Messages</b>. That is the quickest way to find out what your code is really doing.</p>
+<table class="pdT"><tbody><tr><th scope="row">“x is not defined”, “Can’t find variable: x”</th><td>A name is misspelled, or it was never given a value with const or let.</td></tr><tr><th scope="row">“Unexpected token”</th><td>A bracket, a comma or a quotation mark is missing, often in the line above.</td></tr><tr><th scope="row">“await is only valid in async functions”</th><td>Write async in front of run.</td></tr><tr><th scope="row">“Cannot read properties of undefined”</th><td>Something you use doesn’t exist, for example set.amout instead of set.amount.</td></tr><tr><th scope="row">“gave back a picture of another size”</th><td>A filter has to keep the size of the picture.</td></tr><tr><th scope="row">“It didn’t answer”</th><td>A loop never ends. Look at every while.</td></tr><tr><th scope="row">The picture turns out empty</th><td>Is alpha 0? A new Picture is see-through until you give the pixels an alpha of 255.</td></tr><tr><th scope="row">It looks different every time</th><td>Use randomFrom(info.seed) instead of Math.random().</td></tr><tr><th scope="row">A pixel size is wrong in the preview</th><td>The slider needs px: true.</td></tr></tbody></table>
+</section>
+<section id="share">
+<h2>Share your plugin</h2>
+<ol class="pdSteps"><li>Fill in <code>plugin({ … })</code>: a name, a version, your name, and one sentence about what it does.</li>
+<li>Press <b>Save as a file…</b> in the Plugin Maker. You get a file that ends in <code>.js</code>.</li>
+<li>Send it to a friend. They choose <b>Plugins › Install from a File…</b>, or simply drop the file onto the page.</li></ol>
+<p>If you change something later, raise the version and send the file again. It takes the place of the old one, and the settings are kept.</p>
+<h3>Put it into the editor for everyone</h3>
+<p>The editor is open source, and good plugins are welcome in the list of ready-made ones:</p>
+<ol class="pdSteps"><li>Open <a href="https://github.com/manban858-ops/supreme-image-editor" target="_blank" rel="noopener noreferrer">the project on GitHub</a> and make your own copy with <b>Fork</b>.</li><li>Put your file into the folder <code>src/plugins</code>.</li><li>Send it with a <b>pull request</b>. Say in a sentence or two what it does, and add a picture.</li></ol>
+</section>
+<section id="safety">
+<h2>Are plugins safe?</h2>
+<p class="pdLead">Yes. A plugin runs in a closed room of its own. That is why you can try one from a stranger without worrying.</p>
+<ul class="pdNo"><li>It can’t reach the internet, so your pictures stay with you.</li><li>It can’t see your files, passwords, other tabs or other plugins.</li><li>It can only do something while you are using it, and only what is listed on this page.</li><li>It can’t save programs or web pages, only pictures, texts and data.</li><li>If it hangs, you can stop it. The editor keeps running.</li></ul>
+<p>For you as an author this means: <code>fetch</code>, <code>document</code>, <code>window</code>, <code>localStorage</code> and <code>import</code> don’t exist in a plugin. If you need a library, copy its code into your file. To remember something, use <code>app.store</code>.</p>
+</section>
+<section id="reference">
+<h2>Everything at a glance</h2>
+<h3>What a file can contain</h3>
+<table class="pdT"><tbody><tr><th scope="row"><code>plugin({ name, version, author, about, icon })</code></th><td>Once per file. The icons are those of <a href="https://lucide.dev/icons" target="_blank" rel="noopener noreferrer">Lucide</a>; the most common ones are included.</td></tr><tr><th scope="row"><code>filter({ name, controls, run(image, set, info) })</code></th><td>Or with <code>shader</code> instead of run. <code>preview: 500</code> makes the preview smaller when it is slow.</td></tr><tr><th scope="row"><code>generator({ name, controls, size, draw(g, set, info) })</code></th><td>Or with <code>shader</code>. <code>size</code> may also be a function: <code>size(set, page)</code>.</td></tr><tr><th scope="row"><code>command({ name, about, controls, async run(app, set) })</code></th><td>With controls, a window comes up first.</td></tr><tr><th scope="row"><code>panel({ name, height, controls, draw, click, change })</code></th><td><code>height</code> is the height of the picture in pixels.</td></tr><tr><th scope="row"><code>tool({ name, icon, reach, controls, start, draw, end })</code></th><td><code>reach</code> says how far from the pen it may paint.</td></tr><tr><th scope="row"><code>format({ name, ending, controls, read, write })</code></th><td><code>ending</code> without the point: <code>ending: 'tga'</code>. One of read and write is enough.</td></tr></tbody></table>
+<h3>A picture</h3>
+<table class="pdT"><tbody><tr><th scope="row"><code>new Picture(width, height)</code></th><td>A new, see-through picture</td></tr><tr><th scope="row"><code>image.width  image.height  image.data</code></th><td>Its size and its numbers</td></tr><tr><th scope="row"><code>image.get(x, y)</code></th><td>[red, green, blue, alpha]. Outside of the picture you get the nearest pixel</td></tr><tr><th scope="row"><code>image.set(x, y, r, g, b, a)</code></th><td>Changes one pixel</td></tr><tr><th scope="row"><code>image.light(x, y)</code></th><td>How light it is there, 0 to 255</td></tr><tr><th scope="row"><code>image.each((r, g, b, a, x, y) => […])</code></th><td>Goes through all pixels</td></tr><tr><th scope="row"><code>image.fill('#ff0000')</code></th><td>One color everywhere</td></tr><tr><th scope="row"><code>image.copy()  image.blur(8)</code></th><td>A copy, a soft copy</td></tr><tr><th scope="row"><code>image.resize(w, h)  image.crop(x, y, w, h)</code></th><td>Another size, a part of it</td></tr><tr><th scope="row"><code>image.canvas()  Picture.from(canvas)</code></th><td>To a canvas and back</td></tr></tbody></table>
+<h3>info (in run and draw)</h3>
+<table class="pdT"><tbody><tr><th scope="row"><code>info.width  info.height</code></th><td>The size of the picture or the page</td></tr><tr><th scope="row"><code>info.preview  info.scale</code></th><td>Is this only the preview? How much smaller is it?</td></tr><tr><th scope="row"><code>info.seed</code></th><td>For randomFrom()</td></tr><tr><th scope="row"><code>info.fore  info.back</code></th><td>The chosen colors</td></tr><tr><th scope="row"><code>info.progress(0.5, 'Half way')</code></th><td>Shows how far it is</td></tr></tbody></table>
+<h3>app (in commands and panels)</h3>
+<table class="pdT"><tbody><tr><th scope="row"><code>app.page</code></th><td>{ name, width, height }</td></tr><tr><th scope="row"><code>app.colors</code></th><td>{ fore, back }</td></tr><tr><th scope="row"><code>app.layers  app.layer</code></th><td>All layers from top to bottom, and the chosen one. Each has id, name, kind, visible, opacity (0 to 100), blend, x, y, width, height, locked, folder</td></tr><tr><th scope="row"><code>await app.picture()</code></th><td>The whole page as a Picture. With { x, y, width, height } only a part</td></tr><tr><th scope="row"><code>await app.read(layer)</code></th><td>One layer, as large as the page. { look: true } includes its effects and masks</td></tr><tr><th scope="row"><code>await app.write(layer, picture, { x, y })</code></th><td>Gives a layer a new picture</td></tr><tr><th scope="row"><code>await app.addLayer(name, picture, { x, y, opacity, blend })</code></th><td>A new layer from a Picture or a canvas</td></tr><tr><th scope="row"><code>await app.addText(text, { x, y, size, color, font, bold, align, width })</code></th><td>A text layer that can be edited</td></tr><tr><th scope="row"><code>await app.change(layer, { name, opacity, visible, blend, x, y, locked })</code></th><td>Changes a layer</td></tr><tr><th scope="row"><code>app.remove  app.duplicate  app.moveLayer(layer, { above })  app.folder(name, layers)</code></th><td>Tidies up layers</td></tr><tr><th scope="row"><code>await app.selection()</code></th><td>null or a Picture: alpha says what is selected. bounds tells where it is</td></tr><tr><th scope="row"><code>await app.select(…)</code></th><td>A Picture, { x, y, width, height }, or null for nothing</td></tr><tr><th scope="row"><code>await app.resizePage(w, h, { at: 'top left', color })</code></th><td>Makes the page larger or smaller</td></tr><tr><th scope="row"><code>await app.newPage(w, h, { name, color, picture })</code></th><td>Opens a new page in its own tab</td></tr><tr><th scope="row"><code>await app.setColors({ fore, back })</code></th><td>Chooses the foreground and background color</td></tr><tr><th scope="row"><code>await app.ask({ title, text, ok, controls })</code></th><td>Asks something. null when it was cancelled</td></tr><tr><th scope="row"><code>app.say(text)  await app.show({ title, text, picture })</code></th><td>A short message, a window with text or a picture</td></tr><tr><th scope="row"><code>await app.save(name, data)  await app.saveAll([{ name, data }], zipName)</code></th><td>Saves a text, bytes or a picture</td></tr><tr><th scope="row"><code>await app.progress(0.5, 'Half way')</code></th><td>Shows how far it is, and lets people stop it</td></tr><tr><th scope="row"><code>app.store.get(name, otherwise)  await app.store.set(name, value)</code></th><td>Remembers something until the next time</td></tr></tbody></table>
+<h3>Little helpers</h3>
+<table class="pdT"><tbody><tr><th scope="row"><code>clamp(v, 0, 255)  mix(a, b, 0.5)</code></th><td>Keeps a number in bounds, mixes two numbers</td></tr><tr><th scope="row"><code>rgb('#ff8800')  hex(255, 136, 0)</code></th><td>[255, 136, 0] and back</td></tr><tr><th scope="row"><code>hsl(30, 100, 50)  toHsl(r, g, b)</code></th><td>Hue 0 to 360, strength and lightness 0 to 100</td></tr><tr><th scope="row"><code>randomFrom(seed)  noise(x, y, seed)</code></th><td>Repeatable chance, soft noise from 0 to 1</td></tr><tr><th scope="row"><code>newCanvas(w, h)</code></th><td>A canvas to draw on</td></tr><tr><th scope="row"><code>await encode(picture, 'png')</code></th><td>The bytes of a png, jpg or webp file</td></tr><tr><th scope="row"><code>console.log(…)</code></th><td>Writes into Messages</td></tr></tbody></table>
+</section>
+<footer>Supreme Image Editor is free and open source, and it is vibe-coded with Claude. <a href="https://github.com/manban858-ops/supreme-image-editor">The code is on GitHub</a>.</footer>
+</main>
+</div>
+<script>document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;var t=b.closest('figure').querySelector('pre').textContent,l=b.querySelector('span'),ok=function(){l.textContent='Copied';setTimeout(function(){l.textContent='Copy'},1600)};navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(ok,function(){}):0});
+var links=[].slice.call(document.querySelectorAll('nav a')),seen={};if('IntersectionObserver' in window){var o=new IntersectionObserver(function(l){l.forEach(function(x){seen[x.target.id]=x.isIntersecting});var on=links.filter(function(a){return seen[a.getAttribute('href').slice(1)]})[0];if(on)links.forEach(function(a){a.classList.toggle('on',a===on)})},{rootMargin:'-60px 0px -55% 0px'});document.querySelectorAll('section').forEach(function(s){o.observe(s)})}</script>
+</body>
+</html>

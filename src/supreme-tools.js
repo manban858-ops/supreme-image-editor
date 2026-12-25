@@ -648,7 +648,7 @@ async function healCommit(d){
   }
   try{core.rebakePristine(T.layer)}catch(e){}core.pushHistory('Spot healing');core.render();
 }
-function strokeSize(tool){const s=S();return ({brush:()=>s.brush.size,eraser:()=>s.eraser.size,clone:()=>s.clone.size,healbrush:()=>window.SupHeal.own().size,blur:()=>s.blur.size,sharpen:()=>(s.sharpen||s.blur).size,smudge:()=>s.smudge.size,bgerase:()=>(s.bgerase||{}).size||70,heal:()=>(s.heal||{size:40}).size,dodge:()=>(s.dodgeBurn||{}).size||80,burn:()=>(s.dodgeBurn||{}).size||80,sponge:()=>(s.sponge||{}).size||80}[tool]||(()=>{const f=window.SupBrushTools&&window.SupBrushTools[tool];return f?f().size:60}))()}
+function strokeSize(tool){const s=S();if(String(tool).startsWith('plug.')&&window.SupPlug)return window.SupPlug.brush(tool).size;return ({brush:()=>s.brush.size,eraser:()=>s.eraser.size,clone:()=>s.clone.size,healbrush:()=>window.SupHeal.own().size,blur:()=>s.blur.size,sharpen:()=>(s.sharpen||s.blur).size,smudge:()=>s.smudge.size,bgerase:()=>(s.bgerase||{}).size||70,heal:()=>(s.heal||{size:40}).size,dodge:()=>(s.dodgeBurn||{}).size||80,burn:()=>(s.dodgeBurn||{}).size||80,sponge:()=>(s.sponge||{}).size||80}[tool]||(()=>{const f=window.SupBrushTools&&window.SupBrushTools[tool];return f?f().size:60}))()}
 const ROUND=['brush','eraser','bgerase','clone','healbrush','heal','blur','sharpen','smudge','dodge','burn','sponge','mixer','recolor','histbrush','patstamp'];
 /* Local touch-up brushes: blur, sharpen, dodge (lighten), burn (darken), sponge (colour up or down).
    Colours are averaged by how opaque they are, so nothing dark creeps in from see-through areas. */

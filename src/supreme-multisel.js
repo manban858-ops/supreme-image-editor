@@ -110,7 +110,7 @@ function group(){const it=selectedItems();if(!it.length)return;
 function ungroup(){const it=selectedItems().filter(L=>C().isGroup(L));if(!it.length){toast('Select a folder to ungroup');return}
   for(const G of it){const p=C().parentOf(G.id);if(!p)continue;p.arr.splice(p.idx,1,...G.children)}const s=sel();s.clear();commit('Ungroup')}
 /* Merges what is seen: folders once (not again for their children), clipped layers as they are clipped. */
-function merge(){const it=selectedItems();if(it.length<2){toast('Select two or more layers to merge');return}
+function merge(){if(window.SupPlug&&window.SupPlug.busy()){window.SupPlug.sure(()=>C().getFlatCanvas()).then(merge);return}const it=selectedItems();if(it.length<2){toast('Select two or more layers to merge');return}
   const all=[];walk(S().layers,(L)=>all.push(L));const roots=all.filter(L=>it.includes(L)&&!it.some(G=>G!==L&&C().isGroup(G)&&contains(G,L.id)));
   if(roots.length<2&&!(roots[0]&&C().isGroup(roots[0]))){toast('Select two or more layers to merge');return}
   const lk=roots.find(L=>L.locked);if(lk){toast('“'+lk.name+'” is locked — unlock it to merge');return}

@@ -526,7 +526,7 @@ const A=[
 <li><b>Layout:</b> both side bars fold away (T and N) and resize. Sculpt mirroring is now off unless you turn it on, with rings showing where mirrored strokes land.</li>
 <li><b>Model library:</b> save 3D models and 2D pieces once and reuse them in every project.</li></ul>
 <p><b>Painting</b>: <b>Layer › Depth with 3D…</b> puts any 2D layer in among the 3D surfaces, so strokes pass behind pillars and through doorways as you paint.</p>
-<p><b>Safety</b>: code from outside (imported modules, pasted scripts) asks before it runs, and the page blocks inline scripts.</p>`,see:['3d-rig','3d-jiggle','3d-physics','3d-library','3d-depth','3d-fx']},
+<p><b>Safety</b>: code from outside (pasted scripts) asks before it runs, and the page blocks inline scripts.</p>`,see:['3d-rig','3d-jiggle','3d-physics','3d-library','3d-depth','3d-fx']},
 {id:'3d-rig',cat:'anim',title:'3D characters: rigging and posing',keys:'rig rigging armature skeleton bones skin bind weights pose mode character humanoid auto-rig keyframe animate walk mirror pose',html:`
 <p>A <b>rig</b> is a skeleton of bones that moves a mesh. Pose the bones and the mesh bends with them; key the poses to animate.</p>
 <ul><li><b>Add › Plain figure with bones</b> gives you a figure with a full skeleton, ready to pose.</li>
@@ -658,18 +658,27 @@ const A=[
  body:`<p>Open the <b>Inspector</b> panel and choose <b>Modifiers</b>. Use <b>+ Add modifier</b> to stack effects on the active layer: drop shadow, long shadow, 3D extrude, outline, glow, blur, motion blur, mirror, repeat, colour adjust, tint, pixelate, wave, posterize, grain, fade out and soften edges.</p>
 <ul><li>Modifiers never change your pixels. Tick one off to hide it, drag its sliders any time, or reorder with the arrows. The top one runs first.</li>
 <li>Keep painting the layer and every modifier follows along.</li>
-<li><b>Copy</b> / <b>Paste</b> moves a whole stack to another layer; <b>Apply</b> bakes it into the pixels.</li>
-<li>Modules can add new modifier types.</li></ul>`,
- try:[['Open the modifier stack',()=>{const b=document.querySelector('#sideTabsEl button[data-pane="inspectorPaneEl"]');b&&b.click();setTimeout(()=>{const t=document.querySelector('#inspectorEl [data-itab=modifiers]');t&&t.click()},60)}]],see:['modules','filters']},
-{id:'modules',cat:'work',title:'Modules (plugins)',keys:'module modules plugin add-on addon extension script api halftone glitch grid palette write claude import export javascript',
- body:`<p><b>Edit › Modules › Module manager…</b> lists add-ons. Tick one to switch it on; its commands appear in the Modules menu and its modifiers in the modifier stack. Bundled examples: Halftone, Retro glitch, Grid maker and Random palette.</p>
-<ul><li><b>New module</b> opens a code editor with the API reference. <b>Save &amp; test</b> runs it straight away.</li>
-<li data-ai><b>Write with Claude</b>: describe what you want (a filter, a modifier, a generator) and Claude writes the module. You review the code before switching it on.</li>
-<li><b>Import .js</b> / the download button share modules as files.</li></ul>
-<p>Modules have full access to the editor, so only switch on code you trust. Code from outside (an imported <b>.js</b> file, or code pasted into the editor) asks you to confirm once before it runs, and asks again if that code is changed outside the editor. Code you type yourself<span data-ai>, code Claude writes for you</span> and the bundled examples run straight away. Pasted code in <b>File › Scripts…</b> asks the same way.</p>`,
- try:[['Open the Module manager',menu(['Modules','Module manager…'])]],see:['modifiers','ask-claude']},
+<li><b>Copy</b> / <b>Paste</b> moves a whole stack to another layer; <b>Apply</b> bakes it into the pixels.</li></ul>`,
+ try:[['Open the modifier stack',()=>{const b=document.querySelector('#sideTabsEl button[data-pane="inspectorPaneEl"]');b&&b.click();setTimeout(()=>{const t=document.querySelector('#inspectorEl [data-itab=modifiers]');t&&t.click()},60)}]],see:['plugins','filters']},
+{id:'plugins',cat:'work',title:'Plugins',keys:'plugin plugins plug-in add-on addon extension module modules install add remove switch off safe js file qr code barcode chart calendar frame lightning jigsaw puzzle confetti maze fractal pixel sort string art watermark tga qoi',
+ body:`<p><b>Plugins › Browse Plugins…</b> has 25 of them ready for you: QR codes, charts, calendars, photo frames, lightning, a jigsaw puzzle, a confetti brush and more. Press <b>Add</b>. From then on it is in the <b>Plugins</b> menu.</p>
+<ul><li><b>Filters</b> can be changed later: they are listed under their layer.</li>
+<li><b>Generators</b> draw on a layer of their own. Double-click its picture in the Layers panel to change it.</li>
+<li><b>Tools</b> share one button in the toolbar. Hover over it to see all of them.</li>
+<li><b>Panels</b> stay open beside your page. <b>File formats</b> work with File › Open, and you save them from the Plugins menu.</li></ul>
+<h3>From somebody else</h3><p>Drop the <b>.js</b> file onto the page, or choose <b>Plugins › Install from a File…</b> A newer version takes the place of the old one.</p>
+<h3>Are they safe?</h3><p>Yes. Every plugin runs in a closed room of its own: it can’t reach the internet, your files or other plugins, and it can only do something while you use it. If one hangs, you can stop it.</p>
+<h3>Don’t need one any more?</h3><p>Open <b>Plugins › Browse Plugins…</b>, choose <b>My plugins</b>, click its picture, and switch it off or remove it. Your pictures stay as they are. Only filters that can still be changed need their plugin: without it they rest until it is back.</p>`,
+ try:[['Browse Plugins…',()=>window.SupPlugUI.open()]],see:['make-plugins','live-filters','workspaces']},
+{id:'make-plugins',cat:'work',title:'How to make a plugin',keys:'make write create own plugin program code javascript shader glsl api filter generator command panel tool format maker example tutorial developer share',
+ body:`<p>A plugin is one small file with a few lines of JavaScript. The <b>Plugin Maker</b> shows what your code does while you type, on your own picture.</p>
+<ol><li>Choose <b>Plugins › Make a Plugin…</b></li><li>Press <b>Examples</b> and take one that is close to your idea.</li><li>Change numbers and names, and watch the preview.</li><li>Press <b>Add to my plugins</b>. It is in the menu now.</li></ol>
+<p>The guide <b>Plugins › How to Make a Plugin</b> explains everything step by step, with ten examples to try.</p>
+<ul><li><b>Something is wrong?</b> The line with the mistake turns red, and the message below it says why.</li><li><b>Save as a file…</b> gives you a <b>.js</b> file for your friends.</li>
+<li data-ai><b>Ask Claude to write it</b>: say what the plugin should do, and Claude writes the code. This works when the editor is open in the Claude app.</li></ul>`,
+ try:[['Open the guide',()=>window.SupPlugUI.guide('start')],['Open the Plugin Maker',()=>window.SupPlugUI.maker()]],see:['plugins','actions']},
 {id:'workspaces',cat:'work',title:'Workspaces',keys:'workspace layout panels painting photo animation vector 3d essentials save',
- body:`<p>The <b>Workspace</b> picker at the top right (also in <b>Edit › Modules › Workspace</b>) switches the whole layout for a kind of work: <b>Essentials</b>, <b>Painting</b> (brush + colour panel), <b>Photo</b> (adjustments + rulers), <b>Animation</b> (timeline open), <b>Vector</b> (Pen shapes + rulers) and <b>3D</b> (opens the 3D Studio).</p>
+ body:`<p>The <b>Workspace</b> picker at the top right (also in <b>View › Workspace</b>) switches the whole layout for a kind of work: <b>Essentials</b>, <b>Painting</b> (brush + colour panel), <b>Photo</b> (adjustments + rulers), <b>Animation</b> (timeline open), <b>Vector</b> (Pen shapes + rulers) and <b>3D</b> (opens the 3D Studio).</p>
 <p>Arrange things how you like, then choose <b>Save current…</b> to keep it as your own workspace.</p>`,see:['customize']},
 {id:'tabs',cat:'work',title:'Document tabs',keys:'tabs documents multiple open switch new tab close',
  body:`<p>Work on several images at once. Press <b>+</b> on the tab strip or choose <b>File › New tab</b> (${k('Alt+Shift+N')}). Click a tab to switch; each keeps its own layers, undo history, animation, rig and selection. ${k('Ctrl+Alt+←/→')} steps through tabs. <b>×</b> or <b>File › Close tab</b> closes one.</p><p>Opening a project, a Photoshop file or an autosave, or making a new document, uses a new tab when there is work in the current one.</p>`,see:['new-open']},
@@ -795,7 +804,6 @@ A.unshift({id:'whats-new',cat:'start',title:'What’s new',keys:'new features ch
 <li><b>Panels</b>: right-click a panel tab (or the ≡ button) to float it as its own window, close it, or clear it. New <b>Swatches</b>, <b>Properties</b> and <b>Files</b> panels.</li>
 <li><b>New Document</b> window with Recent, Saved, Photo, Print, Art &amp; Illustration, Web, Mobile, Film &amp; Video presets, units, colour mode, profile and pixel aspect ratio; <b>Image › Mode</b>.</li>
 <li><b>Grid, guides &amp; analysis</b> — View › Grid (Ctrl+'), Guides › New Guide Layout…, lock/clear guides, snap to grid; <b>Image › Analysis › Analyze Guides, Rulers & Data…</b> checks guides, rulers, samplers, counts and layer alignment and can fix problems. <b>Edit › Toolbar…</b> customizes the toolbar.</li>
-<li><b>Preset plugins</b> — Vignette, Film grain, Pixel art, Duotone, Kaleidoscope, Composition guides, Watermark and Photo frames, ready to switch on in Edit › Modules › Module manager.</li>
 <li><b>Layout presets</b> — Comics, Illustration, Retouch, Color grading, Pixel art, Web & UI workspaces, plus Left-handed, Tool bar on top, Focus, Small/Big screen layouts in the Workspace menu.</li>
 <li data-ai><b>Ask Claude</b> — describe an edit in words. <a data-go="ask-claude">Learn more</a></li>
 <li><b>Command palette</b> — ${k('Ctrl+K')} finds anything. <a data-go="palette">Learn more</a></li>

@@ -10,6 +10,33 @@ An image editor that runs entirely in the browser: layers, brushes, photo tools,
 
 ![The 3D Studio with one of the ready-made scenes](docs/3d-studio.jpg)
 
+## Plugins
+
+**Plugins › Browse Plugins…** has 25 of them ready: QR codes, charts, calendars, photo frames, lightning, a jigsaw puzzle, a confetti brush and more.
+
+![The window with the ready-made plugins](docs/plugins.jpg)
+
+**Make your own:** a plugin is one small JavaScript file, and the editor has everything you need to write one. This is a complete plugin:
+
+```js
+plugin({ name: 'Warmer', version: '1.0', author: 'Your name', about: 'Makes a picture warmer.' });
+
+filter({
+  name: 'Warmer',
+  controls: { amount: { label: 'Amount', min: 0, max: 100, start: 40 } },
+  run(image, set) {
+    for (let i = 0; i < image.data.length; i += 4) {
+      image.data[i]     += set.amount;     // more red
+      image.data[i + 2] -= set.amount;     // less blue
+    }
+  }
+});
+```
+
+**[How to make a plugin](https://manban858-ops.github.io/supreme-image-editor/how-to-make-plugins.html)** explains it step by step, with ten examples you can try right away.
+
+Plugins are closed off: each one runs in a worker of its own, without the internet, without your files and without access to the page. All it gets is the picture it works on.
+
 ## Start it
 
 **On your computer:** the editor is a plain web page, but it needs a small web server. In this folder, run
@@ -36,6 +63,7 @@ There is no build step. What is in this folder is what runs.
 - **Comics:** panel layouts, speech balloons, focus lines, screentones
 - **Animation:** frames, a timeline with a track for every layer, bone rigs, sound, video export
 - **3D Studio:** modeling, sculpting, materials, painting on models, rigging and moves, cloth and hair, a path tracer, hundreds of ready-made models
+- **Plugins:** filters, generators, commands, panels, tools and file formats, with a maker that shows what your code does while you type
 - **Files:** PSD in and out, PNG, JPEG, WebP, PDF, SVG, GIF, MP4 and WebM. 3D models as GLB, glTF, VRM, FBX, Blender, OBJ, Collada, USDZ, 3MF, STL, PLY and more
 
 Press `F1` in the editor for the help. If you know Photoshop, switch its keys on in **Edit › Keyboard shortcuts…**
@@ -63,9 +91,12 @@ Plain JavaScript, without a framework. `index.html` loads the files in `src` one
 | `src/supreme-persp.js`, `supreme-upright.js`, `supreme-planewarp.js`, `supreme-pshape.js` | the perspective tools |
 | `src/supreme-anim.js`, `supreme-tracks.js`, `supreme-movie.js` | animation and video |
 | `src/supreme-studio3d.js` and the files that end in `3d.js` | the 3D Studio |
+| `src/supreme-plug.js`, `supreme-plugui.js`, `supreme-plugdocs.js` | plugins: the engine, the windows, the guide |
+| `src/plugins` | the ready-made plugins, one file each |
 | `src/bin` | neural networks and other large parts, loaded only when needed |
 | `src/models` | ready-made 3D models |
 | `native` | C sources of the parts that are compiled to WebAssembly |
+| `tools` | small Python scripts: the one-file version, the list of plugins, the guide on the website |
 
 ## Join in
 

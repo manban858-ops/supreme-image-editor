@@ -494,12 +494,11 @@ function renderMenuItems(host,items,root){
 // buttons marked data-close-modal close the dialog (no inline onclick, so the page can block inline handlers)
 document.addEventListener('click',(e)=>{const b=e.target&&e.target.closest&&e.target.closest('[data-close-modal]');if(b&&window.supCloseModal)window.supCloseModal()});
 // the menu bar shows related menus folded into one another; the menus themselves stay
-// separate underneath, so anything that adds items to "3D" or "Modules" still works
+// separate underneath, so anything that adds items to "3D" still works
 const MENU_FOLD=[
   {into:'Image',menus:[['Adjust','Adjustments']]},
   {into:'Filter',menus:[['Effects','Effects']]},
   {into:'Create',menus:[['Vector','Vector'],['3D','3D'],['Comic','Comic']],before:'View'},
-  {into:'Edit',menus:[['Modules','Modules']]},
 ];
 function foldedMenus(){
   const byL=new Map(MENUS.map(m=>[m.label,m])),gone=new Set(),extra=new Map();
@@ -722,7 +721,7 @@ function buildOptions(){
   try{if(window.SupPro&&window.SupPro.optionsFor&&window.SupPro.optionsFor())return}catch(e){console.warn(e)}
   const el=$('#toolOptionsEl');const t=S().tool;const B=S().brush;
   const num=(label,val,min,max,fn,width=90)=>`<label>${label} <input type="number" value="${val}" min="${min}" max="${max}" style="width:${width}px" data-k="${label}"></label>`;
-  let h=`<b style="min-width:90px">${T((TOOLS.find(x=>x.id===t)||{name:t}).name)}</b>`;
+  let h=`<b style="min-width:90px">${esc(T((TOOLS.find(x=>x.id===t)||{name:t}).name))}</b>`;
   const rng=(k,label,val,min,max)=>`<span class="scr" data-sr="${k}" data-min="${min}" data-max="${max}">${label}</span> <input type="number" data-n="${k}" value="${val}" min="${min}" max="${max}" style="width:64px" title="Drag label ←/→ or type math">`;
   if(t==='brush')h+=`${window.SupBrushX&&window.SupBrushX.leadHTML?window.SupBrushX.leadHTML():''}${rng('brush.size','Size',B.size,1,1000)}${rng('brush.hard','Hardness',B.hardness,0,100)}${rng('brush.op','Opacity',B.opacity,1,100)}${rng('brush.flow','Flow',B.flow,1,100)}<span class="scr" id="optSmoothLab" title="Stroke stabilizer">Smooth</span> <input type="number" id="optSmooth" min="0" max="100" value="${S().brushSmooth??35}" style="width:60px"><label title="Stabilizer on/off"><input type="checkbox" id="optSmoothOn" ${S().brushSmoothOn===false?'':'checked'}> <span id="optSmoothState" class="sr-only">${S().brushSmoothOn===false?'Disabled':'Enabled'}</span></label><label>Color <input type="color" id="optFore" value="${S().fore}"></label>`;
   else if(t==='eraser')h+=`${rng('eraser.size','Size',S().eraser.size,1,1000)}${rng('eraser.hard','Hardness',S().eraser.hardness,0,100)}${rng('eraser.op','Opacity',S().eraser.opacity,1,100)}`;
@@ -1699,6 +1698,7 @@ function modalExport(){
   const sized=(sc)=>{const f=C().getFlatCanvas();return sc===1?f:C().hqScale(f,f.width,f.height,Math.max(1,Math.round(f.width*sc)),Math.max(1,Math.round(f.height*sc)))};
   const make=async()=>{
     const mime=fSel.value,q=+qR.value/100,sc=scale();
+    if(window.SupPlug&&window.SupPlug.inUse())await window.SupPlug.sure(()=>C().getFlatCanvas());
     let flat=sized(sc);if(mime==='image/jpeg')flat=C().onMatte(flat,box.querySelector('#eMt').value);
     return await new Promise(res=>flat.toBlob(b=>res(b),mime,q));
   };
@@ -1815,7 +1815,7 @@ function openFiles(list){
   try{window.SupStart&&window.SupStart.hide()}catch(e){}
   const fs=[...(list||[])].filter(Boolean);if(!fs.length)return;const X=window.Sup3D,ext=(f)=>String(f.name||'').split('.').pop().toLowerCase();
   if(X&&X.importFiles&&(fs.some(X.isModel)||X.isOpen())){X.importFiles(fs);return}
-  for(const f of fs){const x=ext(f);if(x==='psd'||x==='psb'){window.SupPSD.open(f)}else if(x==='abr')window.SupPSD.brushes(f);else if(x==='json'||f.type==='application/json')C().openProjectFile(f);else C().loadFile(f)}
+  for(const f of fs){const x=ext(f);if(x==='psd'||x==='psb'){window.SupPSD.open(f)}else if(x==='abr')window.SupPSD.brushes(f);else if(window.SupPlug&&window.SupPlug.opens(f.name))window.SupPlug.openFile(f);else if(x==='js'&&window.SupPlugUI)window.SupPlugUI.fromFile(f);else if(x==='json'||f.type==='application/json')C().openProjectFile(f);else C().loadFile(f)}
 }
 // the menu command: ask the browser for the clipboard, else use our own copy
 async function pasteImage(){
@@ -1956,6 +1956,7 @@ function clearLayerStyle(){
   C().pushHistory('Clear layer style');C().render();refreshLayersUI();refreshInspector();
 }
 function rasterizeLayerStyle(){
+  if(window.SupPlug&&window.SupPlug.busy()){window.SupPlug.sure(()=>C().getFlatCanvas()).then(rasterizeLayerStyle);return}
   const L=C().getActive();if(!L||C().isGroup(L)||!needLeaf('Rasterize'))return;const m=L.mask;L.mask=null;const p=C().layerPic(Object.assign({},L));L.mask=m; // the mask stays a mask
   const c=C().cloneCanvas(p.c);if(L.rot){const w=L.canvas.width,h=L.canvas.height,M=window.SupLayerXf.placeOf(L),q=C().mapPt(M,p.dx+c.width/2,p.dy+c.height/2);L.x=q[0]-c.width/2;L.y=q[1]-c.height/2}else{L.x=(L.x||0)+p.dx;L.y=(L.y||0)+p.dy}
   L.canvas=c;L.fill=1;L.fx=window.SupStyle.DEF();L.mods=[];L.fmask=undefined;L.fmOff=undefined;C().toPixels(L,true);L.pristine=null;C().pushHistory('Rasterize layer style');C().render();refreshLayersUI();refreshInspector();
@@ -2743,7 +2744,7 @@ function bindKeys(){
 }
 function newLayerNow(){C().addLayer();C().pushHistory('New layer')}
 // where a brush-like tool keeps its size
-function brushOf(t){const s=S(),own=(k,d)=>s[k]||(s[k]=d);
+function brushOf(t){const s=S(),own=(k,d)=>s[k]||(s[k]=d);if(String(t).startsWith('plug.')&&window.SupPlug)return ()=>window.SupPlug.brush(t);
   return {brush:()=>s.brush,eraser:()=>s.eraser,clone:()=>s.clone,bgerase:()=>own('bgerase',{size:70,tol:70}),heal:()=>own('heal',{size:40}),healbrush:()=>window.SupHeal.own(),blur:()=>s.blur,sharpen:()=>own('sharpen',{size:40,strength:50}),smudge:()=>s.smudge,
     dodge:()=>own('dodgeBurn',{size:80,exposure:30}),burn:()=>own('dodgeBurn',{size:80,exposure:30}),sponge:()=>own('sponge',{size:80,strength:40,mode:'desaturate'})}[t]||(window.SupBrushTools&&window.SupBrushTools[t])}
 const MAX_SIZE={brush:1000,eraser:1000};

@@ -7,3 +7,5 @@ src/models/* linguist-generated -diff
 src/*-pics.js linguist-generated -diff
 src/supreme-pt.js linguist-generated -diff
 src/supreme-simcore.js linguist-generated -diff
+src/plugins/catalog.js linguist-generated -diff
+how-to-make-plugins.html linguist-generated

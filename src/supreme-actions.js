@@ -130,7 +130,7 @@ function apply(L,v){ // settings onto a layer
     else if(x===null)delete L[k];else L[k]=x}}
 const NAME={opacity:'Opacity',fill:'Fill',blend:'Blend mode',name:'Name',visible:'Visibility',clip:'Clipping mask',locked:'Lock',tag:'Color label',maskOff:'Mask on/off',maskLink:'Mask link',maskDensity:'Mask density',maskFeather:'Mask feather',fx:'Layer style',adj:'Adjustment',fillSpec:'Fill settings',textSpec:'Text'};
 const RUN={
-  filter(s,o){const D=ownF(s.id);if(D){free(act());D.again(s.p);return wait(s,o)}const f=F().FILTERS[s.id];free(act());F().open(s.id,{p:s.p,now:!(s.ask&&!o.quiet)||!f.f.length});return wait(s,o)},
+  filter(s,o){const D=ownF(s.id);if(String(s.id).startsWith('plug.')&&!(D&&D.again))throw new Error('the plugin “'+(s.p.pl||s.p.n)+'” isn’t here. Plugins › Browse Plugins…');if(D){free(act());D.again(s.p);return wait(s,o)}const f=F().FILTERS[s.id];free(act());F().open(s.id,{p:s.p,now:!(s.ask&&!o.quiet)||!f.f.length});return wait(s,o)},
   adjust(s,o){const L=free(act()),K=A().KINDS[s.id];if(s.ask&&!o.quiet&&s.id!=='invert'){A().dialog(s.id,s.p);return wait(s,o)}if(F().isLive(L))F().add(L,'a.'+s.id,A().clean({k:s.id,p:s.p}).p);else if(UI().needLeaf(K.name)!==false)FX().applyAdj(A().clean({k:s.id,p:s.p}),K.name)},
   async cmd(s,o){const it=find(s.path);if(!it)throw new Error('this command doesn’t exist here');if(!UI().menuEnabled(it))throw new Error('this can’t be used here right now');
     await it.fn();await frame();
@@ -160,20 +160,20 @@ async function play(id,o){
   try{window.SupText.finish()}catch(e){}const run=playing={a,i:-1,stop:false},failed=[];let n=0;if(!o.quiet){pill();draw()}
   try{for(let i=o.from||0;i<a.steps.length&&!run.stop;i++){const s=a.steps[i];if(s.off||s.k==='none')continue;run.i=i;if(!o.quiet){pill();mark()}
       try{await RUN[s.k](s,o);n++}catch(e){failed.push([i+1,title(s),errOf(e)]);if(!o.quiet){run.stop=true;toast('Step '+(i+1)+' “'+title(s)+'”: '+errOf(e))}}
-      C().render();if(!o.quiet||i%4===3)await frame();if(o.one)break}
+      C().render();if(window.SupPlug&&window.SupPlug.busy())await window.SupPlug.sure(()=>C().getFlatCanvas());/* the next step may need the finished picture */if(!o.quiet||i%4===3)await frame();if(o.one)break}
   }finally{playing=null;try{C().render();window.refreshLayersUI();UI().refreshInspector()}catch(e){}if(!o.quiet){pill();draw();if(!failed.length&&!o.one&&!run.stop&&n)toast('“'+a.name+'” done')}}
   return {ok:!failed.length&&!run.stop,n,failed};
 }
 
 /* ================= words ================= */
 function title(s){try{switch(s.k){
-  case 'filter':return ownF(s.id)?ownF(s.id).name:F().FILTERS[s.id].name;case 'adjust':return A().KINDS[s.id].name;case 'cmd':return s.path[s.path.length-1];
+  case 'filter':return ownF(s.id)?ownF(s.id).name:String(s.id).startsWith('plug.')?s.p.n:F().FILTERS[s.id].name;case 'adjust':return A().KINDS[s.id].name;case 'cmd':return s.path[s.path.length-1];
   case 'set':{const k=Object.keys(s.v);return k.length===1?NAME[k[0]]||k[0]:k.map(q=>NAME[q]||q).join(', ')}
   case 'new':return s.v.textSpec?'Text “'+str(s.v.textSpec.str,24)+'”':s.v.adj?'New '+A().KINDS[s.v.adj.k].name+' layer':'New fill layer';
   case 'move':return 'Move layer';case 'xf':return 'Transform';case 'crop':return 'Crop';case 'sel':return s.kind==='poly'?'Lasso selection':s.kind==='ellipse'?'Oval selection':'Rectangle selection';
   case 'order':return 'Move “'+s.at+'” in the stack';case 'pick':return s.all?'Select '+s.all.length+' layers':'Select layer “'+s.name+'”';case 'fit':return 'Fit into '+s.w+' × '+s.h+' px';case 'say':return 'Message';case 'none':return s.t}}catch(e){}return 'Step'}
 function info(s){try{const N=(v)=>typeof v==='number'?r2(v):typeof v==='boolean'?(v?'yes':'no'):String(v);switch(s.k){
-  case 'filter':if(ownF(s.id))return Object.keys(s.p||{}).length+' values';return F().FILTERS[s.id].f.map(q=>{let v=s.p[q.k];if(q.opts){const o=q.opts.find(z=>String(z[0])===String(v));if(o)v=o[1]}return q.label+' '+N(v)}).join(' · ');
+  case 'filter':if(String(s.id).startsWith('plug.'))return s.p.pl&&s.p.pl!==s.p.n?'from '+s.p.pl:'from a plugin';if(ownF(s.id))return Object.keys(s.p||{}).length+' values';return F().FILTERS[s.id].f.map(q=>{let v=s.p[q.k];if(q.opts){const o=q.opts.find(z=>String(z[0])===String(v));if(o)v=o[1]}return q.label+' '+N(v)}).join(' · ');
   case 'cmd':return s.form?'with '+(s.form.all?s.form.all.length:s.form.ops.length)+' settings':'';
   case 'set':{const v=s.v,o=[];if(v.opacity!=null)o.push(Math.round(v.opacity*100)+'%');if(v.fill!=null)o.push('fill '+Math.round(v.fill*100)+'%');if(v.blend)o.push(window.SupLayers.blendName({blend:v.blend}));if(v.name)o.push('“'+v.name+'”');if(v.visible!=null)o.push(v.visible===false?'hidden':'shown');if(s.at)o.push('on “'+s.at+'”');return o.join(' · ')}
   case 'move':return s.x+', '+s.y+' px'+(s.at?' · “'+s.at+'”':'');case 'xf':{const m=s.m,a=Math.atan2(m[1],m[0])*180/PI2;return Math.round(Math.hypot(m[0],m[1])*100)+'% × '+Math.round(Math.hypot(m[2],m[3])*100)+'%'+(Math.abs(a)>0.05?' · '+r2(a)+'°':'')}
@@ -185,7 +185,7 @@ const PI2=Math.PI,ICON={filter:'sparkles',adjust:'sun-medium',cmd:'chevron-right
 function cleanStep(s){
   if(!s||typeof s!=='object')return null;const o={k:String(s.k)};if(s.off)o.off=true;if(s.ask)o.ask=true;const n=num,dim=()=>{o.W=n(s.W,1,20000,1000);o.H=n(s.H,1,20000,1000)};
   switch(o.k){
-    case 'filter':if(ownF(s.id)&&ownF(s.id).tidy){o.id=s.id;o.p=ownF(s.id).tidy(s.p);return o}if(!own(F().FILTERS,s.id))return null;o.id=s.id;o.p=F().clean(F().FILTERS[s.id],s.p||{});return o;
+    case 'filter':if(/^plug\.[\w.-]{1,140}$/.test(s.id)){o.id=s.id;o.p=plugP(s.p);return o}if(ownF(s.id)&&ownF(s.id).tidy){o.id=s.id;o.p=ownF(s.id).tidy(s.p);return o}if(!own(F().FILTERS,s.id))return null;o.id=s.id;o.p=F().clean(F().FILTERS[s.id],s.p||{});return o;
     case 'adjust':if(!own(A().KINDS,s.id))return null;o.id=s.id;o.p=A().clean({k:s.id,p:s.p||null}).p;return o;
     case 'cmd':{if(!Array.isArray(s.path))return null;o.path=s.path.map(q=>norm(str(q,60)));if(!allowed(o.path))return null;if(s.form&&typeof s.form==='object'){const v=(q)=>typeof q==='boolean'?q:str(q,2000),i=(q)=>Number.isInteger(q)&&q>=0&&q<1000;o.form={};if(Array.isArray(s.form.all))o.form.all=s.form.all.slice(0,400).filter(q=>Array.isArray(q)&&i(q[0])).map(q=>[q[0],v(q[1])]);if(Array.isArray(s.form.ops))o.form.ops=s.form.ops.slice(0,400).filter(q=>Array.isArray(q)&&i(q[1])&&(q[0]==='f'||q[0]==='b')).map(q=>q[0]==='b'?['b',q[1]]:['f',q[1],v(q[2])])}return o}
     case 'set':{o.v=cleanProps(s.v);if(s.at)o.at=str(s.at,120);return Object.keys(o.v).length?o:null}
@@ -199,6 +199,8 @@ function cleanStep(s){
     case 'fit':o.w=n(s.w,1,8192,1600)|0;o.h=n(s.h,1,8192,1600)|0;if(s.up)o.up=true;return o;
     case 'say':o.t=str(s.t,1000);return o;case 'none':o.t=str(s.t,60);return o}
   return null}
+/* a filter of a plugin: kept even when the plugin isn't here (yet) */
+function plugP(p){const v={};p=p&&typeof p==='object'?p:{};if(p.v&&typeof p.v==='object')for(const k of Object.keys(p.v).slice(0,80)){const x=p.v[k];if(/^[A-Za-z_$][\w$]{0,39}$/.test(k)&&!/^(__proto__|constructor|prototype)$/.test(k)&&(typeof x==='boolean'||typeof x==='number'&&isFinite(x)||typeof x==='string'))v[k]=typeof x==='string'?x.slice(0,20000):x}return {v,seed:num(p.seed,0,1e9,1),n:str(p.n,60)||'Plugin filter',pl:str(p.pl,60)}}
 const BLENDS=/^[a-z-]{1,24}$/;
 function cleanProps(v){const o={};if(!v||typeof v!=='object')return o;
   for(const k of PK){if(!own(v,k))continue;const x=v[k];
