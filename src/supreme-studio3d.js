@@ -12,7 +12,7 @@
 (function(){
 "use strict";
 const C=()=>window.SupCore,S=()=>window.Sup;
-const toast=(m)=>{try{C().toast(m)}catch(e){}try{logMsg(toastType(String(m)),m)}catch(e){}};
+const toast=(m,ms,act,show)=>{try{C().toast(m,ms,act,show)}catch(e){}try{logMsg(toastType(String(m)),m)}catch(e){}};
 const ico=(n)=>{try{return window.ico(n)}catch(e){return ''}};
 const esc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const R4=(v)=>Math.round(v*1e4)/1e4;
@@ -2133,7 +2133,7 @@ function buildWin(){
   </div>
   <div class="s3-main">
     <div class="s3-left" id="s3L"><button class="s3-rail" data-rail="L" title="Show the scene list (T)">${ico('panel-right-open')}<span>Scene</span></button><div class="s3-rz" data-rz="L" title="Drag to resize"></div><div class="s3-h">Scene <span><button class="s3i s3flip" data-fold="L" title="Hide the scene list (T)">${ico('panel-right-close')}</button><button class="s3i" id="s3Lib" title="Save selection to your model library">${ico('package')}</button><button class="s3i" id="s3Grp" title="Group (Ctrl+G)">${ico('folder')}</button><button class="s3i" id="s3Dup" title="Duplicate (Shift+D)">${ico('copy')}</button><button class="s3i" id="s3Del" title="Delete (X)">${ico('trash-2')}</button></span></div><div id="s3Tree" class="s3-tree"></div></div>
-    <div class="s3-view" id="s3View"><canvas id="s3Canvas"></canvas><div class="s3-views">${['Front','Side','Top','Iso'].map(v=>`<button data-view="${v.toLowerCase()}" title="${v} view">${v}</button>`).join('')}<button data-view="all" title="Zoom to fit everything (Home, or double-click empty space)">Fit</button><button data-view="cam" title="Look through the scene camera">${ico('video')}</button><button id="s3Big" title="Only the picture: hide all panels (Shift+Space)">${ico('maximize-2')}</button></div><div class="s3-hint" id="s3Hint"></div><div class="s3-etools" id="s3ET"></div></div>
+    <div class="s3-view" id="s3View"><canvas id="s3Canvas"></canvas><div class="s3-views">${['Front','Side','Top','Iso'].map(v=>`<button data-view="${v.toLowerCase()}" title="${v} view">${v}</button>`).join('')}<button data-view="all" title="Zoom to fit everything (Home, or double-click empty space)">Fit</button><button data-view="cam" title="Look through the scene camera">${ico('video')}</button><button id="s3Big" title="Only the picture: hide all panels (Shift+Space)">${ico('maximize-2')}</button></div><div class="s3-quiet" id="s3Quiet" role="status" aria-live="polite"></div><div class="s3-hint" id="s3Hint"></div><div class="s3-etools" id="s3ET"></div></div>
     <div class="s3-right" id="s3R"><button class="s3-rail" data-rail="R" title="Show properties (N)">${ico('panel-right-close')}<span>Properties</span></button><div class="s3-rz" data-rz="R" title="Drag to resize"></div><div class="s3-tabs"><button data-pt="obj" class="on">Object</button><button data-pt="mat">Material</button><button data-pt="scene">Scene</button><button class="s3i s3fold" data-fold="R" title="Hide properties (N)">${ico('panel-right-close')}</button></div><div id="s3Props" class="s3-props"></div></div>
   </div>
   <div class="s3-bot">
@@ -3151,6 +3151,7 @@ css.textContent=`#s3dWin{position:fixed;inset:0;z-index:900;display:flex;flex-di
 #s3dWin .s3-view{flex:1;position:relative;min-width:0;background:#0d0e11}
 #s3dWin #s3Canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
 #s3Lost{position:absolute;inset:0;z-index:11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:rgba(13,14,17,.86);color:#e8e8ee;font-size:13.5px}#s3Lost p{margin:0;max-width:420px;line-height:1.5}
+#s3dWin .s3-quiet{position:absolute;left:10px;bottom:26px;max-width:calc(100% - 330px);color:rgba(255,255,255,.86);pointer-events:none;text-shadow:0 1px 2px #000}
 #s3dWin .s3-hint{position:absolute;left:10px;bottom:8px;max-width:calc(100% - 330px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000}
 #s3dWin .s3-etools{position:absolute;left:10px;top:46px;z-index:3;display:flex;gap:4px;align-items:center;background:rgba(20,21,26,.85);padding:4px 6px;border:1px solid rgba(255,255,255,.1)}
 #s3dWin .s3-etools:empty{display:none}#s3dWin .s3-etools button{white-space:nowrap}#s3dWin .s3-etools span{white-space:nowrap}#s3dWin .s3-etools span{padding:0 6px;color:#ffb020;font-weight:600}

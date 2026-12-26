@@ -35,7 +35,6 @@ command({
     }
     files.sort((a, b) => (a.name < b.name ? -1 : 1));
     await app.saveAll(files, `${app.page.name} grid`);
-    app.say(`${files.length} parts of ${w} × ${h} pixels saved`);
   }
 });
 

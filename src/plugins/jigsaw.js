@@ -59,7 +59,6 @@ command({
     await app.folder('Puzzle', made);
     // the picture below would show through the gaps
     for (const l of before) await app.change(l, { visible: false });
-    app.say(`${made.length} pieces, each on its own layer`);
   }
 });
 

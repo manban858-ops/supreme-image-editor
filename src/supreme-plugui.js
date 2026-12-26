@@ -5,7 +5,7 @@
 (function(){
 "use strict";
 const C=()=>window.SupCore,S=()=>window.Sup,UI=()=>window.SupUI,P=()=>window.SupPlug,D=()=>window.SupPlugDocs,LAB=()=>window.SupLab;
-const ico=(n)=>window.ico?window.ico(n):'',esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),toast=(m,ms,act)=>C().toast(m,ms,act),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ico=(n)=>window.ico?window.ico(n):'',esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),toast=(m,ms,act,show)=>C().toast(m,ms,act,show),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const noAI=()=>!!(window.SupNoAI&&window.SupNoAI.on);
 const save=(name,text,type)=>{const u=URL.createObjectURL(new Blob([text],{type:type||'text/javascript'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)};
@@ -46,7 +46,7 @@ async function open(o){view=Object.assign({g:'all',q:'',id:null,top:0},o||{});co
     if(a==='see'){view.back=M.scrollTop;view.id=id;draw()}else if(a==='add'){adding.add(id);draw(true);await P().add(id.slice(2));adding.delete(id);if(box.isConnected&&box.classList.contains('plgBox'))draw(true)}else if(a==='on')P().enable(id,true);else if(a==='sw')P().enable(id,b.checked);
     else if(a==='use'){const l=e.p.man.items;if(l.length===1)go(e.p,l[0]);else{view.back=M.scrollTop;view.id=id;draw()}}else if(a==='go')go(e.p,e.p.man.items[+b.dataset.i]);
     else if(a==='del'){const r=P().remove(id);if(!e.cat)view.id=null;draw();toast('“'+e.name+'” was removed',6000,['Bring it back',()=>P().restore(r)])}
-    else if(a==='code'){try{const t=e.p&&e.p.code!=null?e.p.code:await P().gallery(id.slice(2));maker({code:t,id:e.own?e.id:null,name:e.name})}catch(x){toast(x.message)}}else if(a==='save')save(fileName(e.name),e.p.code)};
+    else if(a==='code'){try{const t=e.p&&e.p.code!=null?e.p.code:await P().gallery(id.slice(2));maker({code:t,id:e.own?e.id:null,name:e.name})}catch(x){toast(x.message,0,null,true)}}else if(a==='save')save(fileName(e.name),e.p.code)};
 }
 /* using something from the window: the window makes room first */
 function go(p,it){UI().closeModal();P().use(p,it)}

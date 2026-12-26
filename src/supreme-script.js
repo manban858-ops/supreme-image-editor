@@ -269,7 +269,7 @@ function run(code,out,alertFn){
   const fakeConsole={log:(...a)=>emit(out,'log',a.map(String).join(' ')),
     warn:(...a)=>emit(out,'warn',a.map(String).join(' ')),
     error:(...a)=>emit(out,'error',a.map(String).join(' '))};
-  const alert2=(m)=>{const s=String(m);try{C().toast(s)}catch(e){}emit(out,'alert','alert: '+s);if(alertFn)try{alertFn(s)}catch(e){}};
+  const alert2=(m)=>{const s=String(m);try{C().toast(s,4000,null,true)}catch(e){}emit(out,'alert','alert: '+s);if(alertFn)try{alertFn(s)}catch(e){}};
   let fn;
   try{fn=new Function('app','alert','SolidColor','LayerKind','stringIDToTypeID','charIDToTypeID','executeAction','console','$','$writeln',code+'\n;return undefined;')}
   catch(e){emit(out,'error','parse error: '+e.message);refreshAll();return {ok:false,error:e}}

@@ -302,7 +302,7 @@ function movePopup(x,y,p){const Ls=layersAt(p);const it=Ls.slice(0,15).map(L=>({
   popup(it,x,y,{title:'Layers under the pointer'})}
 function eyePopup(x,y,p){const SZ=[[1,'Point Sample'],[3,'3 by 3 Average'],[5,'5 by 5 Average'],[11,'11 by 11 Average'],[31,'31 by 31 Average'],[51,'51 by 51 Average'],[101,'101 by 101 Average']];
   const c=P().sampleAt(p),h=P().hex(c);
-  popup(SZ.map(s=>({label:s[1],checked:((S().eyeSize|0)||1)===s[0],fn:()=>{S().eyeSize=s[0];P().refreshOpts()}})).concat([{sep:1},{label:'Copy Color as HEX ('+h+')',fn:()=>{try{navigator.clipboard.writeText(h);toast('Copied '+h)}catch(e){toast(h)}}},{label:'Copy as rgb()',fn:()=>{const t=`rgb(${c.r}, ${c.g}, ${c.b})`;try{navigator.clipboard.writeText(t);toast('Copied '+t)}catch(e){toast(t)}}}]),x,y,{title:'Sample'})}
+  popup(SZ.map(s=>({label:s[1],checked:((S().eyeSize|0)||1)===s[0],fn:()=>{S().eyeSize=s[0];P().refreshOpts()}})).concat([{sep:1},{label:'Copy Color as HEX ('+h+')',fn:()=>{try{navigator.clipboard.writeText(h);toast('Copied '+h)}catch(e){C().toast(h,6000,null,true)}}},{label:'Copy as rgb()',fn:()=>{const t=`rgb(${c.r}, ${c.g}, ${c.b})`;try{navigator.clipboard.writeText(t);toast('Copied '+t)}catch(e){toast(t)}}}]),x,y,{title:'Sample'})}
 const GEN_DEF={undo:true,redo:true,paste:true,selall:true,desel:true,fit:true,hundred:true,taskbar:false,toolbar:false},GEN_LAB={undo:'Undo',redo:'Redo',paste:'Paste',selall:'Select All',desel:'Deselect',fit:'Fit on Screen',hundred:'100%',taskbar:'Show/Hide task bar',toolbar:'Edit Toolbar…'};
 function genPopup(x,y){const [it,o]=genItems(ctxPrefs('gen',GEN_DEF));popup(it,x,y,o)}
 function genItems(pr){const it=[];
@@ -490,9 +490,10 @@ const UNITS=[['px','Pixels'],['in','Inches'],['cm','Centimeters'],['mm','Millime
 const perIn={in:1,cm:2.54,mm:25.4,pt:72,pica:6};
 function toPx(v,u,dpi){return u==='px'?v:v/perIn[u]*dpi}
 function fromPx(px,u,dpi){return u==='px'?px:px/dpi*perIn[u]}
+const plainN=(n)=>/^Untitled-\d+$/.test(n)?'Untitled':n; // one entry for every size, not one for every Untitled-1, Untitled-2 …
 function newDoc(welcome,preset,from){
   const prefs=window.SupPrefs?window.SupPrefs.getPrefs():{};
-  let st={name:'Untitled-1',w:Math.round(+prefs.newW||1600),h:Math.round(+prefs.newH||1000),unit:'px',dpi:72,resU:'in',mode:'RGB Color',bits:8,bg:'White',bgc:'#ffffff',profile:"Don't Color Manage",par:'Square Pixels',art:false,layout:null};
+  let st={name:window.SupWork?window.SupWork.freeName(true):'Untitled-1',w:Math.round(+prefs.newW||1600),h:Math.round(+prefs.newH||1000),unit:'px',dpi:72,resU:'in',mode:'RGB Color',bits:8,bg:'White',bgc:'#ffffff',profile:"Don't Color Manage",par:'Square Pixels',art:false,layout:null};
   const recents=LS.get('sup.recentDocs',[]);let cat=from||(recents.length?'Recent':'Photo'),selKey=null;
   if(preset)Object.assign(st,{name:preset.name,w:preset.w,h:preset.h,dpi:preset.dpi||72,mode:preset.mode||'RGB Color',bits:preset.bits||8,bg:preset.bg||'White',bgc:preset.bgc||'#ffffff',profile:preset.profile||st.profile,par:preset.par||'Square Pixels',art:!!preset.art});
   const box=UI().openModal(`<div class="ndHead"><span>New Document</span><button class="ndX" id="ndX" title="Close" aria-label="Close">${ico('x')}</button></div>
@@ -531,7 +532,7 @@ function newDoc(welcome,preset,from){
     box.querySelectorAll('.ndCard').forEach(c=>c.classList.toggle('sel',c.dataset.key===selKey))};
   const bgValue=()=>st.bg==='White'?'#ffffff':st.bg==='Black'?'#000000':st.bg==='Transparent'?'transparent':st.bg==='Background Color'?(S().back||'#ffffff'):st.bgc;
   const cats=['Recent','Saved'].concat(ND.map(c=>c.cat));
-  const itemsOf=(c)=>{if(c==='Recent'){const r=LS.get('sup.recentDocs',[]).map(x=>({name:x.name,w:x.w,h:x.h,dpi:x.dpi||72,sub:x.w+' x '+x.h+' px @ '+(x.dpi||72)+' ppi',spec:x,icon:'file-image'}));return [{name:'Clipboard',w:0,h:0,sub:'Size of the image you copied',clip:true,icon:'clipboard'},{name:'Default Supreme Size',w:1600,h:1000,dpi:72,sub:'1600 x 1000 px @ 72 ppi',icon:'file-image'}].concat(r)}
+  const itemsOf=(c)=>{if(c==='Recent'){const r=LS.get('sup.recentDocs',[]).map(x=>({name:plainN(x.name),w:x.w,h:x.h,dpi:x.dpi||72,sub:x.w+' x '+x.h+' px @ '+(x.dpi||72)+' ppi',spec:x,icon:'file-image'}));return [{name:'Clipboard',w:0,h:0,sub:'Size of the image you copied',clip:true,icon:'clipboard'},{name:'Default Supreme Size',w:1600,h:1000,dpi:72,sub:'1600 x 1000 px @ 72 ppi',icon:'file-image'}].concat(r)}
     if(c==='Saved'){return LS.get('sup.savedDocPresets',[]).map((x,i)=>({name:x.name,w:x.w,h:x.h,dpi:x.dpi||72,sub:x.w+' x '+x.h+' px @ '+(x.dpi||72)+' ppi',spec:x,saved:i,icon:'file'}))}
     const C2=ND.find(x=>x.cat===c);return C2.items.map(it=>{const [n,w,h,u,dpi,par,lay]=it,W=toPx(w,u,dpi),H=toPx(h,u,dpi);return {name:n,w:W,h:H,dpi,u,uw:w,uh:h,par,layout:lay,sub:u==='px'?`${Math.round(W)} x ${Math.round(H)} px @ ${dpi} ppi`:`${w} x ${h} ${u} @ ${dpi} ppi`}})};
   const card=(it,key)=>{const s=Math.min(62/Math.max(1,it.w),48/Math.max(1,it.h));const tw=Math.max(10,Math.round(it.w*s)),th=Math.max(10,Math.round(it.h*s));
@@ -547,7 +548,7 @@ function newDoc(welcome,preset,from){
       el.onclick=async(e)=>{if(e.target.closest('.ndDel')){const a=LS.get('sup.savedDocPresets',[]);a.splice(+e.target.closest('.ndDel').dataset.del,1);LS.set('sup.savedDocPresets',a);draw();return}
         selKey=el.dataset.key;
         if(it.clip){try{const items=await navigator.clipboard.read();for(const ci of items){const ty=ci.types.find(t=>/^image\//.test(t));if(ty){const b=await ci.getType(ty);const bm=await createImageBitmap(b);st.w=bm.width;st.h=bm.height;st.name='Clipboard';paint();return}}toast('No image on the clipboard')}catch(err){toast('The browser didn’t allow reading the clipboard')}return}
-        if(it.spec){Object.assign(st,{name:it.spec.name,w:it.spec.w,h:it.spec.h,dpi:it.spec.dpi||72,mode:it.spec.mode||'RGB Color',bits:it.spec.bits||8,bg:it.spec.bg||'White',bgc:it.spec.bgc||'#ffffff',profile:it.spec.profile||st.profile,par:it.spec.par||'Square Pixels',art:!!it.spec.art,layout:it.spec.layout||null,resU:'in',unit:'px'})}
+        if(it.spec){Object.assign(st,{name:/^Untitled(-\d+)?$/.test(it.spec.name)&&window.SupWork?window.SupWork.freeName(true):it.spec.name,w:it.spec.w,h:it.spec.h,dpi:it.spec.dpi||72,mode:it.spec.mode||'RGB Color',bits:it.spec.bits||8,bg:it.spec.bg||'White',bgc:it.spec.bgc||'#ffffff',profile:it.spec.profile||st.profile,par:it.spec.par||'Square Pixels',art:!!it.spec.art,layout:it.spec.layout||null,resU:'in',unit:'px'})}
         else{Object.assign(st,{name:it.name,w:it.w,h:it.h,dpi:it.dpi||72,resU:'in',unit:it.u&&it.u!=='px'?it.u:'px',par:it.par||'Square Pixels',layout:it.layout||null})}
         paint()};
       el.ondblclick=()=>{if(!it.clip)create()}});
@@ -572,7 +573,7 @@ function newDoc(welcome,preset,from){
     if(st.mode==='Grayscale'||st.mode==='Bitmap'){try{C().eachLeaf(null,L=>{const g=L.canvas.getContext('2d'),im=g.getImageData(0,0,L.canvas.width,L.canvas.height),d=im.data;for(let i=0;i<d.length;i+=4){const v=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0)})}catch(e){}}
     if(st.art){try{const L=S().layers[0];const G={id:C().uid(),name:'Artboard 1',type:'group',children:[L],collapsed:false,opacity:1,visible:true,locked:false,rot:0};S().layers=[G];S().activeId=L.id;C().pushHistory('Artboard')}catch(e){}}
     applyDisplayMode();try{window.refreshLayersUI&&window.refreshLayersUI()}catch(e){}C().render();
-    const r=LS.get('sup.recentDocs',[]).filter(x=>!(x.w===P2.w&&x.h===P2.h&&x.name===name));r.unshift({name,w:P2.w,h:P2.h,dpi,mode:st.mode,bits:st.bits,bg:st.bg,bgc:st.bgc,profile:st.profile,par:st.par,art:st.art,layout:st.layout});LS.set('sup.recentDocs',r.slice(0,10));
+    const r=LS.get('sup.recentDocs',[]).filter(x=>!(x.w===P2.w&&x.h===P2.h&&plainN(x.name)===plainN(name)));r.unshift({name:plainN(name),w:P2.w,h:P2.h,dpi,mode:st.mode,bits:st.bits,bg:st.bg,bgc:st.bgc,profile:st.profile,par:st.par,art:st.art,layout:st.layout});LS.set('sup.recentDocs',r.slice(0,10));
     if(st.layout&&window.SupManga)setTimeout(()=>window.SupManga.openLayout(st.layout),250)};
   q('#ndCreate').onclick=create;
   box.addEventListener('keydown',(e)=>{if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&!e.target.closest('.ndSearch')){if(e.target.dataset.mathType)e.target.dispatchEvent(new Event('change',{bubbles:true}));e.preventDefault();create()}},{signal:box.life.signal});

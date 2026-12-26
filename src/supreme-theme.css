@@ -137,7 +137,12 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .btn:hover{background:var(--btn-h);border-color:#47474f}
 .btn.primary{background:var(--acc);border:1px solid var(--acc);color:#fff;font-weight:700}
 .btn.primary:hover{background:var(--acc-h);border-color:var(--acc-h)}
-#toastEl{background:var(--menu);border:1px solid var(--line2);border-left:3px solid var(--hi);color:#f0f0f4;font-size:12.5px;padding:9px 16px;box-shadow:0 14px 40px #000c}
+#toastEl{background:var(--menu);border:1px solid var(--line2);color:#e9e9ee;box-shadow:0 8px 22px #0007}
+#toastEl>svg,#toastEl>i{flex:none;width:15px;height:15px;margin-top:1px;color:var(--dim)}
+#toastEl.warn>svg,#toastEl.warn>i{color:#e2a647}
+#toastEl.busy>svg,#toastEl.busy>i{animation:sp 1.1s linear infinite}
+#toastEl button{pointer-events:auto;flex:none;margin:-8px -12px -8px 3px;padding:8px 13px;border:0;border-left:1px solid var(--line2);background:none;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#toastEl button:hover,#toastEl button:focus-visible{background:#ffffff14}
 .spin{border-color:#ffffff1a;border-top-color:var(--hi)}
 kbd{background:#0d0d10;border-color:#3a3a44;color:#e6e6ec}
 

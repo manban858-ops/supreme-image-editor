@@ -113,7 +113,7 @@ function open(){
     // Done/Cancel row is always visible (otherwise there'd be no off switch)
     try{if(S().tool!=='lasso'&&window.SupUI&&window.SupUI.setTool)window.SupUI.setTool('lasso')}catch(e){S().tool='lasso'}
     const src=editableSource();
-    if(src.err){C().toast(src.err);return}
+    if(src.err){C().toast(src.err,0,null,true);return}
     if(src.pts.length<3){C().toast('Selection is empty');return}
     let tol=1.5,pts=simplify(src.pts,tol);
     try{

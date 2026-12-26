@@ -49,8 +49,7 @@ window.addEventListener('paste',(e)=>{
   toastSwatch(hex);
 },true);
 function toastSwatch(hex){
-  const t=document.getElementById('toastEl');
-  toast('Brush color '+hex.toUpperCase());
+  toast('Brush color '+hex.toUpperCase());const t=document.getElementById('sayEl');
   try{if(t){t.insertAdjacentHTML('afterbegin',`<i style="display:inline-block;width:12px;height:12px;background:${hex};margin-right:8px;vertical-align:-1px;box-shadow:0 0 0 1px #fff6"></i>`)}}catch(e){}
 }
 

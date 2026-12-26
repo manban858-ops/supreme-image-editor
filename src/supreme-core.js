@@ -5,10 +5,30 @@ const $=(s)=>document.querySelector(s);
 window.$S=$;
 function clamp(v,a,b){return v<a?a:v>b?b:v}
 function uid(){return 'L'+Math.random().toString(36).slice(2,9)}
-/* A short message. act: [label, fn] puts a button behind it; messages that say why something didn't work get a "Why?" that opens the help. */
-function toast(m,ms=2200,act){const t=$('#toastEl');t.textContent=m;if(!act)try{act=window.SupHelp&&window.SupHelp.why?window.SupHelp.why(String(m)):null}catch(e){}
-  if(act){const b=document.createElement('button');b.type='button';b.textContent=act[0];b.onclick=(e)=>{e.stopPropagation();t.style.display='none';act[1]()};t.appendChild(b);ms=Math.max(ms,5200)}
-  t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms)}
+/* Messages. What was just done is only written, quietly, into the bar at the foot of the window (in 3D Studio: into the picture's corner) and fades. A note over the picture is kept for what a person has to know:
+   something didn't work or is missing, or the editor waits for them. It goes by itself, or with the next click. act: [label, fn] puts a button behind it; a note that says why something didn't work gets a "Why?"
+   that opens the help. show: true = a note in any case. Work that takes a moment ("Opening 3D Studio…") gets a note only when it is still going on after half a second. */
+const NEEDS=/n['’]t\b|cannot|could not|\bnot\b|\bno\b|nothing(?! was changed)|\bnone\b|failed|error|mistake|wrong|unsupported|unavailable|missing|\bneed(s|ed)?\b|\bfirst\b(?! (frame|scene|to)\b)|\btoo \w+|\b(is|are) (locked|hidden|gone|empty|offline)\b|already|at least|at most|unable|invalid|problem|sorry|blocked|denied|the most\b|\blimit\b|\benough\b|as many\b|, please$|still (running|at work)|one thing at a time|fold over|switched off|\bthe (browser|only)\b|has to\b|\bworks? (on|when)\b|than \S+ \S+ can\b|share one\b/i,
+  ASKS=/^(only|that|bad|something|the page had|effects go|selection covers|click|choose|select|pick(?! media)|use|enter|add|make|give|finish|copy (a|some|the)|close|drop the|hover|mark|wait|open a|alt-click|start on|draw a|drag (on|a)|put it in place|now press|hold)\b/i,
+  BUSY=/…$|^one moment/i,FAILS=/n['’]t\b|cannot|could not|failed|error|mistake|wrong|problem/i;
+const telling=(m)=>{m=String(m).replace(/“[^”]*”/g,'“”');return NEEDS.test(m)||ASKS.test(m)};
+function murmur(m,busy){for(const id of ['#sayEl','#s3Quiet']){const e=$(id);if(!e)continue;clearTimeout(e._h);e.textContent=e.title=m;e.classList.toggle('on',!!m);if(m)e._h=setTimeout(()=>e.classList.remove('on'),busy?15000:4200)}}
+function hush(){const t=$('#toastEl');clearTimeout(t._h);clearTimeout(t._w);t.style.display='none';t._busy=false}
+function toast(m,ms,act,show){
+  const t=$('#toastEl');m=String(m==null?'':m);if(!act)try{act=window.SupHelp&&window.SupHelp.why?window.SupHelp.why(m):null}catch(e){}
+  const busy=!act&&!show&&BUSY.test(m),note=!!(act||show||!busy&&telling(m));
+  // a note that has only just come up stays, even when something small is done right after it
+  if(!note&&t.style.display!=='none'&&!t._busy&&performance.now()-t._at<1500){murmur(m,busy);return}
+  hush();t.textContent=m;if(!note){murmur(m,busy);if(busy)t._w=setTimeout(()=>put(m,3600,null,true),500);return}
+  murmur('');put(m,Math.max(+ms||0,act?5200:0,Math.min(7000,Math.max(2600,1500+m.length*45))),act)}
+function put(m,ms,act,busy){
+  const t=$('#toastEl'),x=document.createElement('span'),I=window.ico;x.textContent=m;t.textContent='';if(I)t.innerHTML=I(busy?'loader':FAILS.test(m)?'triangle-alert':'info').replace(/>\s+/g,'>').replace(/\s+</g,'<').trim();t.appendChild(x);
+  if(act){const b=document.createElement('button');b.type='button';b.textContent=act[0];b.onclick=(e)=>{e.stopPropagation();hush();act[1]()};t.appendChild(b)}
+  t.className=busy?'busy':FAILS.test(m)?'warn':'';t._busy=!!busy;t._act=!!act;t._at=performance.now();t.style.display='flex';
+  // at the top of the picture, where it covers no buttons; at the top of the window when a window or the start page is open
+  const over=document.querySelector('#modalBackEl.show,#startEl'),v=over?null:[...document.querySelectorAll('#s3View,#viewPortEl')].find(e=>e.offsetWidth>200&&(e.id==='s3View'||!$('#s3View'))),r=v&&v.getBoundingClientRect(),z=t.offsetWidth?t.getBoundingClientRect().width/t.offsetWidth||1:1;
+  t.style.left=(r?r.left+r.width/2:innerWidth/2)/z+'px';t.style.top=(r?Math.max(8,r.top+(v.id==='s3View'?46:12)):14)/z+'px';t._h=setTimeout(hush,ms)}
+window.addEventListener('pointerdown',(e)=>{const t=$('#toastEl');if(t&&t.style.display==='flex'&&!t._act&&!t._busy&&performance.now()-t._at>500&&!t.contains(e.target))hush()},true);
 function showLoader(v){$('#loaderEl').classList.toggle('show',!!v)}
 // while the wait circle covers the page, or a plugin is at work, keys don't reach what is under it either (reloading and the browser's own keys do). Escape stops the plugin
 window.addEventListener('keydown',(e)=>{const l=document.getElementById('loaderEl'),p=document.querySelector('#modalBackEl.show')?null:document.getElementById('plugCover');if(p&&p.contains(e.target)&&/^(Enter| |Tab)$/.test(e.key))return;if(p&&e.key==='Escape')p.querySelector('button').click();if(!p&&(!l||!l.classList.contains('show'))||/^F\d+$/.test(e.key)||(e.ctrlKey||e.metaKey)&&/^[rwtl]$/i.test(e.key))return;e.preventDefault();e.stopImmediatePropagation()},true);
@@ -1720,7 +1740,7 @@ setInterval(()=>{
 },20000);
 
 // expose
-window.SupCore={mergeVisible,stampVisible,ZMAX,drawOverlay,S,clamp,uid,mkCanvas,cloneCanvas,toast:toast,showLoader,hexToRgb,rgbToHex,rgbToHsv,hsvToRgb,
+window.SupCore={mergeVisible,stampVisible,ZMAX,drawOverlay,S,clamp,uid,mkCanvas,cloneCanvas,toast:toast,telling,showLoader,hexToRgb,rgbToHex,rgbToHsv,hsvToRgb,
  maskContourPath,uncover,camXf,lookThrough,setCoarse,inkBox,get coarse(){return coarse},clean,picM,onPic,encPNG,smallPic,drawBig,touched,unchanged,baseOf,layersOf,fullOf,saveState,pixelAt,get _view(){return view},dropView(){view=null},shiftFm,fmAlpha,fmPatch,cloneItem,bakeItem,freshLeaf,toPixels,verOf,alphaBounds,selBounds,selBorder,selSmooth,isFreshDoc,isBlankCanvas,cropTo,flipCanvas,docXf,mapPt,setPristine,pristineBox,renderFill,cleanText,okColor,okNum,layerPic,units,drawUnit,maskPatch,hqScale,drawScaled,distSq,beginPreview,endPreview,hold,get previewing(){return previewing},onMatte,extOf,softCopy,snapCanvas,growTo,maskEdge,xfCanvas,invM,mulM,placeM,smartP,noteSmart,smartPristine,makeSmart,setSmart,findItem,getLayer,getActive,addLayer,addFolder,deleteLayer,duplicateLayer,mergeDown,flattenAll,moveLayer,ensureMask,applyMask,invertMask,selFromMask,effectiveMask,drawLayerInto,deepFx,layerStyled,isGroup,eachLeaf,eachItem,parentOf,groupBounds,leafCount,
  getFlatCanvas,getFlatCached,compositeInto,drawList,toggleClip,hasClips,beginStrokeCache,endStrokeCache,render,renderSoon,invalidateFlat,expandLayerToDoc,newDocument,fitZoom,zoomFitSoon,layoutZoom,stageOffset,pasteboard,centerOn,viewCenter,setZoom,zoomBy,resizeImage,canvasSize,rotateCanvas,setAspect,
  selClear,moveSel,selAll,selInvert,selFeather,selGrow,selFromRect,selFromPolygon,selWand,hasSel,selEnsure,selSubject,subjectBounds,chaikin,smoothPolyline,expSmooth,

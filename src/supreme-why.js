@@ -1,6 +1,6 @@
 /* Supreme "Why does it do that?" — the part of the help about what surprises people: in branches, every answer first says why it happens and then how to get what
    was wanted. "Check my picture" looks at the open document and names what is in the way right now, with a button that puts it right.
-   Refusal messages at the bottom of the screen get a "Why?" that leads to the fitting answer.
+   Notes that say why something did not work get a "Why?" that leads to the fitting answer.
    Exposes window.SupWhy and adds itself to window.SupHelp. */
 (function(){
 "use strict";

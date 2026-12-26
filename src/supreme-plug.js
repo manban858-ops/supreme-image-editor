@@ -12,7 +12,7 @@
 (function(){
 "use strict";
 const C=()=>window.SupCore,S=()=>window.Sup,UI=()=>window.SupUI,LAB=()=>window.SupLab,M=()=>window.SupMods,T=()=>window.SupTools;
-const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),toast=(m,ms,act)=>{try{C().toast(m,ms,act)}catch(e){}};
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),toast=(m,ms,act,show)=>{try{C().toast(m,ms,act,show)}catch(e){}};
 const esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),str=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').slice(0,n);
 const ico=(n)=>{try{return window.ico(n)}catch(e){return ''}},icon=(n,d)=>typeof n==='string'&&/^[a-z0-9-]{1,40}$/.test(n)&&window.icoHas(n)?n:d==null?'puzzle':d;
 const LIMIT={code:1.5e6,store:2e5,items:60,controls:60,options:300,side:16384,area:2.7e8};
@@ -210,7 +210,7 @@ async function call(p,msg,move,o){o=o||{};if(!o.first)await ready(p);if(!p.w)thr
 function stop(p,why){const w=p.w;p.w=null;p.start=null;if(w){w.onmessage=w.onerror=null;w.terminate()}for(const [n,c] of [...calls])if(c.p===p)end(c,n,null,new Mistake({message:why||'stopped',stopped:!why},p))}
 setInterval(()=>{const t=performance.now();for(const p of P)if(p.w&&!p.hold&&t-p.used>90000&&![...calls.values()].some(c=>c.p===p))stop(p)},20000);
 const said=(p,e)=>'“'+(p.man&&p.man.name||p.name||'The plugin')+'” made a mistake'+(e.line?' in line '+e.line:'')+': '+(e.kind?e.kind+': ':'')+e.message;
-function complain(p,e){if(e&&e.stopped)return;console.warn('plugin',p.id,e);if(p.log)p.log('error',(e.kind?e.kind+': ':'')+e.message,e.line);toast(said(p,e),7000)}
+function complain(p,e){if(e&&e.stopped)return;console.warn('plugin',p.id,e);if(p.log)p.log('error',(e.kind?e.kind+': ':'')+e.message,e.line);toast(said(p,e),7000,null,true)}
 
 /* ---------- filters ---------- */
 /* a shader is run by the graphics card, right here: it can only turn pictures into pictures. set.… works in it as it does in JavaScript */
@@ -319,7 +319,7 @@ const OPS={
   newPage(x,w,h,o){w=side(w);h=side(h);settle(x);window.SupWork.room();C().newDocument(w,h,o.color==='transparent'?'transparent':okHex(o.color,'#ffffff'));S().docName=str(o.name,120)||'Untitled';if(o.picture){const c=toCanvas(o.picture),B=S().layers[0];B.canvas.getContext('2d').drawImage(c,0,0);S().history=[];S().hIndex=-1;C().pushHistory('New page')}try{UI().refreshDocName();window.refreshLayersUI();UI().refreshHistUI&&UI().refreshHistUI()}catch(e){}C().zoomFitSoon();C().render();S().dirty=true;return null},
   setColors(x,o){const f=okHex(o.fore,null),b=okHex(o.back,null);if(f)S().fore=f;if(b)S().back=b;for(const [i,v] of [['foreColorInput',f],['toolForeColorEl',f],['hexInput',f],['backColorInput',b],['toolBackColorEl',b]]){const e=document.getElementById(i);if(e&&v)e.value=v}try{UI().syncColorUI();UI().buildOptions()}catch(e){}return null},
   async ask(x,o){const v=await dialog({title:str(o.title,80)||x.label,text:str(o.text,1500),ok:str(o.ok,30),c:cleanC(o.c),icon:x.p.man.icon});return v},
-  say(x,t){toast(str(t,300),4000);return null},
+  say(x,t){toast(str(t,300),4000,null,true);return null},
   async show(x,o){await message({title:str(o.title,80)||x.label,text:str(o.text,20000),mono:!!o.mono,canvas:o.picture?toCanvas(o.picture):null,icon:x.p.man.icon});return null},
   save(x,files,zip){const l=(Array.isArray(files)?files:[]).slice(0,500).map(f=>{let n=str(f&&f.name,160).split(/[\\/]/).pop().replace(/[^\p{L}\p{N} ._()+-]/gu,'').replace(/^\.+/,'').trim()||'file.png';if(!EXT.test(n))no('A plugin can’t save a file called “'+n+'”. Pictures, text and data files are fine');const d=f.data;if(!(d instanceof Uint8Array))no('That file has no content');return {name:n,data:d}});if(!l.length)no('There is nothing to save');
     const one=l.length===1&&!zip,b=one?new Blob([l[0].data]):window.SupPhoto2.zip(uniq(l)),n=one?l[0].name:(str(zip,120).replace(/\.zip$/i,'').replace(/[^\p{L}\p{N} ._()+-]/gu,'').trim()||'files')+'.zip',u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);return n},

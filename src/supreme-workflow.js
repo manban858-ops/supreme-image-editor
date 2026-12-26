@@ -22,6 +22,9 @@ function withDoc(i,fn){
   const d=docs[i];if(i===cur||!d||!d.st)return fn();const st=S(),was={};for(const k of KEYS)was[k]=st[k];
   try{for(const k of KEYS)st[k]=d.st[k];return fn()}finally{for(const k of KEYS)st[k]=was[k]}
 }
+/* Untitled-1, Untitled-2 …: the first name that no other tab has. ahead: for a page that gets a tab of its own when something has been done in this one */
+const busyTab=()=>{const st=S();return !!(st.dirty||(st.history||[]).length>1||(st.layers||[]).length>1)};
+const freeName=(ahead)=>{const own=ahead&&busyTab(),l=names().filter((q,i)=>own||i!==cur).map(q=>q.name);let n=1;while(l.includes('Untitled-'+n))n++;return 'Untitled-'+n};
 const names=()=>docs.map((d,i)=>{const q=i===cur?S():(d.st||{});return {name:q.docName||'Untitled',w:q.docW,h:q.docH,dpi:Math.max(1,+(q.docMeta&&q.docMeta.dpi)||72)}});
 function closeTimeline(){try{if(window.SupAnim&&window.SupAnim.isOpen())window.SupAnim.toggle()}catch(e){}}
 function refreshAll(){
@@ -50,12 +53,12 @@ function switchTo(i){
 function newTab(ask){
   settle();closeTimeline();stash();
   docs.push({});cur=docs.length-1;
-  C().newDocument(S().docW||1600,S().docH||1000,'#ffffff');S().docName='Untitled';S().canvasLocked=false;
+  C().newDocument(S().docW||1600,S().docH||1000,'#ffffff');S().docName=freeName();S().canvasLocked=false;
   stash();refreshAll();
   if(ask!==false)try{(UI().MENUS.find(m=>m.label==='File').items.find(i=>i.label==='New…').fn)()}catch(e){}
 }
 /* Opening or creating a document never replaces work: when something has been done in this tab, a new tab is used. */
-function room(){const st=S(),busy=st.dirty||(st.history||[]).length>1||(st.layers||[]).length>1;if(!busy)return false;newTab(false);return true}
+function room(){if(!busyTab())return false;newTab(false);return true}
 window.addEventListener('beforeunload',(e)=>{try{if(window.SupKeep&&window.SupKeep.leaving())return;stash();if(docs.some(d=>d&&d.st&&d.st.dirty)){e.preventDefault();e.returnValue=''}}catch(err){}});
 /* Contents of a smart container: a document of their own in a tab; saving puts them back wherever the container is. */
 const inContents=()=>{const d=docs[cur];return !!(d&&(d.pic||(d.of&&docs.includes(d.of.doc))))};
@@ -247,7 +250,7 @@ function boot(){
   setTimeout(initDesk,500);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0));else setTimeout(boot,0);
-window.SupWork={tabs:()=>docs.map((d,i)=>({key:i===cur?S().docKey:d.st&&d.st.docKey,cur:i===cur,pic:!!d.pic})),keys:()=>docs.map((d,i)=>i===cur?null:d.st&&d.st.docKey).filter(Boolean),openPicture,withDoc,names,openContents,saveContents,inContents,room,newTab,closeTab,switchTo,docs:()=>docs.length,current:()=>cur,shortcuts,binds:()=>Object.assign({},binds),bound:(k)=>{for(const id in binds)if(binds[id]===k)return true;return false},waiting:()=>!!capturing,labels:labelMenus,installDesk};
+window.SupWork={tabs:()=>docs.map((d,i)=>({key:i===cur?S().docKey:d.st&&d.st.docKey,cur:i===cur,pic:!!d.pic})),keys:()=>docs.map((d,i)=>i===cur?null:d.st&&d.st.docKey).filter(Boolean),openPicture,withDoc,names,freeName,openContents,saveContents,inContents,room,newTab,closeTab,switchTo,docs:()=>docs.length,current:()=>cur,shortcuts,binds:()=>Object.assign({},binds),bound:(k)=>{for(const id in binds)if(binds[id]===k)return true;return false},waiting:()=>!!capturing,labels:labelMenus,installDesk};
 })();
 
 /* tool options bar: fades at the edge when there's more to the right, and a normal mouse wheel scrolls it sideways */

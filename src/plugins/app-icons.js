@@ -46,7 +46,6 @@ command({
     }
     if (set.windows) files.push({ name: 'windows app.ico', data: await ico([16, 24, 32, 48, 64, 128, 256].map((n) => icon(n))) });
     await app.saveAll(files, 'icons');
-    app.say(`${files.length} files saved`);
   }
 });
 
